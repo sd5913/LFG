@@ -15,6 +15,7 @@ import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, normalizeLanguage } from './gam
 import { GameCamera, useCameraSession, useFrameCamera, useGameCamera } from './use-game-camera.js';
 import { GameLanguage, useFrameLanguage, useGameText } from './use-game-language.js';
 import './styles.css';
+import { MainMenu, remember } from './main-menu.jsx';
 
 function restartGame() {
   const url = new URL(window.location.href);
@@ -138,6 +139,10 @@ function App() {
     const requested = new URLSearchParams(window.location.search).get('stage');
     return requested === 'museum' || requested === 'escape' ? requested : 'pipe';
   });
+  const [menuOpen, setMenuOpen] = useState(() => !['pipe', 'museum', 'escape'].includes(new URLSearchParams(location.search).get('stage')));
+  useEffect(() => {
+    if (!menuOpen) remember('stage', stage === 'museum-exit' ? 'escape' : stage);
+  }, [menuOpen, stage]);
   const [activeExhibitId, setActiveExhibitId] = useState(null);
   const [treasureUnlockActive, setTreasureUnlockActive] = useState(false);
   const [gameOver, setGameOver] = useState(false);
@@ -238,6 +243,10 @@ function App() {
   />;
   }
 
+  if (menuOpen) return <MainMenu onStart={next => {
+    setStage(next);
+    setMenuOpen(false);
+  }} />;
   return <ProgressNavigationProvider node={progressNode} onSelect={selectTestStage}>
     <React.Fragment key={testRun}>{renderStage()}</React.Fragment>
   </ProgressNavigationProvider>;
