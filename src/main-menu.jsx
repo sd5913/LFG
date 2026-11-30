@@ -82,7 +82,7 @@ export function MainMenu({ onStart }) {
   }
   function activate(i) {
     if (audio.current) tone(audio.current, 620, 0.12, effects);
-    if (i < 2) onStart(i === 0 ? 'pipe' : saved);
+    if (i < 2) onStart(i === 0 ? 'pipe' : saved, i === 0);
     else setPanel(i === 2 ? 'help' : 'settings');
   }
   return <main className="cover"><section className="cover-stage" aria-label={t('主菜单','Main menu')}>

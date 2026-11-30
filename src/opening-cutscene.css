@@ -1,0 +1,24 @@
+.opening-shell {position:fixed;inset:0;display:grid;place-items:center;background:#080e19}
+.opening-stage {position:relative;width:min(100vw,177.77778dvh);aspect-ratio:16/9;container-type:inline-size;overflow:hidden;background:#000}
+.opening-content,.opening-frame,.opening-art,.opening-fade {position:absolute;inset:0;width:100%;height:100%}
+.opening-content {cursor:pointer}
+.opening-frame {animation:opening-in .28s ease-out both}
+.opening-art {object-fit:contain;pointer-events:none;image-rendering:auto}
+.opening-scene-1 .opening-art {transform-origin:48% 55%;animation:opening-poster 14s linear forwards}
+.opening-scene-2 .opening-art {transform-origin:66% 58%;animation:opening-vent 2s ease-in forwards}
+.opening-tv-flicker {position:absolute;left:24%;top:12%;width:47%;height:65%;border-radius:10%;pointer-events:none;background:#94b7ff;opacity:0;animation:opening-flicker 2.4s infinite}
+.opening-dialogue {position:absolute;bottom:1.2%;left:50%;width:90%;aspect-ratio:1374/217;transform:translateX(-50%);display:grid;place-items:center}
+.opening-dialogue img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.opening-text {position:relative;width:91%;padding:0 .5cqw;color:#fff2d2;font:bold 1.85cqw/1.18 Georgia,'Songti SC',SimSun,serif;text-align:left;overflow-wrap:anywhere}
+.opening-text strong {color:#f3c66c}
+.opening-fade {background:#000;opacity:0;pointer-events:none;transition:opacity .28s ease}
+.opening-fade.is-fading {opacity:1}
+.opening-fade.is-ending {animation:opening-out 2s ease-in forwards}
+.opening-skip {position:absolute;z-index:2;top:3%;right:3%;padding:.5cqw 1.2cqw;border:1px solid #c2944d;background:#101e36d9;color:#ffedc6;font:bold 1.5cqw Georgia,'Songti SC',SimSun,serif;cursor:pointer}
+.opening-skip:hover,.opening-skip:focus-visible {background:#283857;outline:1px solid #f8c56e}
+@keyframes opening-in {from{opacity:0}to{opacity:1}}
+@keyframes opening-poster {from{transform:scale(1)}to{transform:scale(1.035)}}
+@keyframes opening-vent {from{transform:scale(1)}to{transform:scale(1.4)}}
+@keyframes opening-out {0%,42%{opacity:0}100%{opacity:1}}
+@keyframes opening-flicker {0%,100%{opacity:0}32%{opacity:.025}34%{opacity:.055}36%{opacity:0}73%{opacity:.04}75%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.opening-tv-flicker,.opening-art{animation:none!important}}

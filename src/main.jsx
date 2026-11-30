@@ -16,6 +16,7 @@ import { GameCamera, useCameraSession, useFrameCamera, useGameCamera } from './u
 import { GameLanguage, useFrameLanguage, useGameText } from './use-game-language.js';
 import './styles.css';
 import { MainMenu, remember } from './main-menu.jsx';
+import { OpeningCutscene, preloadOpening, createOpeningAudio } from './opening-cutscene.jsx';
 
 function restartGame() {
   const url = new URL(window.location.href);
@@ -143,6 +144,13 @@ function App() {
   useEffect(() => {
     if (!menuOpen) remember('stage', stage === 'museum-exit' ? 'escape' : stage);
   }, [menuOpen, stage]);
+  const [opening, setOpening] = useState(false);
+  const openingAudio = useRef(null);
+  useEffect(() => { if (menuOpen) preloadOpening(); }, [menuOpen]);
+  const finishOpening = useCallback(() => {
+    setOpening(false);
+    setMenuOpen(false);
+  }, []);
   const [activeExhibitId, setActiveExhibitId] = useState(null);
   const [treasureUnlockActive, setTreasureUnlockActive] = useState(false);
   const [gameOver, setGameOver] = useState(false);
@@ -243,7 +251,14 @@ function App() {
   />;
   }
 
-  if (menuOpen) return <MainMenu onStart={next => {
+  if (opening) return <OpeningCutscene audio={openingAudio.current} onComplete={finishOpening} />;
+  if (menuOpen) return <MainMenu onStart={(next, newGame) => {
+    if (newGame) {
+      openingAudio.current = createOpeningAudio();
+      setStage('pipe');
+      setOpening(true);
+      return;
+    }
     setStage(next);
     setMenuOpen(false);
   }} />;
