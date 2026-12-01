@@ -265,7 +265,7 @@ function App() {
 
   if (stage === 'escape') return <StreetEscape
     alertLevel={resumeState?.alertLevel ?? 0}
-    onExit={enterMuseum}
+    onExit={goHome}
   />;
 
   if (activeExhibitId) return <PoseShadowDemo

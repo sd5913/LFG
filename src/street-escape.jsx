@@ -417,7 +417,10 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
         <span>{t('游戏结束', 'GAME OVER')}</span><strong>{t('生命值耗尽', 'No hearts remaining')}</strong><p>{t('这条夜路会重新生成。', 'A new route will be generated.')}</p><button type="button" onClick={restart}>{t('重新逃脱', 'Try again')}</button>
       </section>}
       {view.phase === 'complete' && <section className="escape-result success" role="alert">
-        <span>{t('任务完成', 'MISSION COMPLETE')}</span><strong>{t('成功逃离博物馆', 'You escaped the museum')}</strong><p>{t('宝藏已安全装上接应车。', 'The treasure is safely in the getaway van.')}</p><button type="button" onClick={restart}>{t('挑战新的逃脱路线', 'Try a new route')}</button><button type="button" className="quiet" onClick={onExit}>{t('返回展厅', 'Back to gallery')}</button>
+        <span>{t('任务完成', 'MISSION COMPLETE')}</span>
+        <strong>{t('成功逃离博物馆', 'You escaped the museum')}</strong>
+        <p>{t('宝藏已安全装上接应车。', 'The treasure is safely in the getaway van.')}</p>
+        <button type="button" onClick={onExit}>{t('返回展厅', 'Back to Gallery')}</button>
       </section>}
     </>
   );

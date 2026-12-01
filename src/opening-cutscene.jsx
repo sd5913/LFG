@@ -35,7 +35,7 @@ export function playSound(context, metal = false) {
   note.type = metal ? 'triangle' : 'square';
   note.frequency.setValueAtTime(metal ? 980 : 1050 + Math.random() * 250, now);
   note.frequency.exponentialRampToValueAtTime(metal ? 410 : 450, now + duration);
-  gain.gain.setValueAtTime(0.045 * volume, now);
+  gain.gain.setValueAtTime((metal ? 0.045 : 0.02) * volume, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   note.connect(gain).connect(context.destination);
   note.start(now);
