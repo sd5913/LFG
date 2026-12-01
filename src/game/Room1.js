@@ -419,7 +419,7 @@ export default class Room1 extends Phaser.Scene {
     canvas.tabIndex = 0;
     this.focusCanvas = () => canvas.focus({ preventScroll: true });
     this.keyDown = event => {
-      if (document.activeElement !== canvas || event.ctrlKey || event.metaKey || event.altKey) return;
+      if (document.documentElement.classList.contains('game-paused') || document.activeElement !== canvas || event.ctrlKey || event.metaKey || event.altKey) return;
       if (KEY_DIRECTIONS[event.code]) {
         event.preventDefault();
         if (!this.pressed.has(event.code)) this.pressOrder.push(event.code);
@@ -433,10 +433,10 @@ export default class Room1 extends Phaser.Scene {
     this.keyUp = event => {
       this.pressed.delete(event.code);
       this.pressOrder = this.pressOrder.filter(code => code !== event.code);
-      if (!this.pressed.size) this.player.setVelocity(0, 0);
+      if (!this.pressed.size && this.player?.body) this.player.setVelocity(0, 0);
     };
     this.clearInput = () => {
-      this.pressed.clear(); this.pressOrder = []; this.player.setVelocity(0, 0);
+      this.pressed.clear(); this.pressOrder = []; if (this.player?.body) this.player.setVelocity(0, 0);
       this.publish({ moving: false });
     };
     this.visibilityChanged = () => { if (document.hidden) this.clearInput(); };

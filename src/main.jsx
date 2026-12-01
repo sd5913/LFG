@@ -17,6 +17,9 @@ import { GameLanguage, useFrameLanguage, useGameText } from './use-game-language
 import './styles.css';
 import { MainMenu, remember } from './main-menu.jsx';
 import { OpeningCutscene, preloadOpening, createOpeningAudio } from './opening-cutscene.jsx';
+import { StageIntroduction } from './stage-introduction.jsx';
+import { isGamePaused, setGamePaused, useGamePaused } from './game-pause.js';
+import { PauseMenu } from './pause-menu.jsx';
 
 function restartGame() {
   const url = new URL(window.location.href);
@@ -83,10 +86,17 @@ function RoomExperience({ onPoseDemo, onTreasureUnlock, resumeState }) {
       banner: false,
     });
     gameRef.current = game;
+    const syncPause = event => {
+      if (event.detail) {
+        game.scene.getScene('Room1')?.clearInput?.();
+        game.loop.sleep();
+      } else game.loop.wake();
+    };
+    window.addEventListener('lfg:pause-change', syncPause);
     // Development inspection only; no test routes, synthetic input or game rule changes.
     if (import.meta.env.DEV) window.__MUSEUM_MVP__ = game;
     return () => {
-      disposed = true;
+      disposed = true; window.removeEventListener('lfg:pause-change', syncPause);
       if (window.__MUSEUM_MVP__ === game) delete window.__MUSEUM_MVP__;
       game.destroy(true); gameRef.current = null;
     };
@@ -99,7 +109,7 @@ function RoomExperience({ onPoseDemo, onTreasureUnlock, resumeState }) {
 
   useEffect(() => {
     const openInteraction = event => {
-      if (event.code !== 'Space' || event.repeat || event.target instanceof HTMLButtonElement) return;
+      if (isGamePaused() || event.code !== 'Space' || event.repeat || event.target instanceof HTMLButtonElement) return;
       event.preventDefault();
       const scene = gameRef.current?.scene.getScene('Room1');
       if (state.nearTreasure && !state.treasureUnlocked) {
@@ -122,7 +132,7 @@ function RoomExperience({ onPoseDemo, onTreasureUnlock, resumeState }) {
         <span>{t('游戏结束', 'GAME OVER')}</span><strong>{t('你被捕了', 'You were caught')}</strong><button onClick={restartGame}>{t('重新开始', 'Restart')}</button>
       </section>}
       {state.nearTreasure && !state.treasureUnlocked && <p className="room-pose-hint">{t('宝箱就在前方 · 按空格键开始手势解锁', 'Chest ahead · Press Space to unlock')}</p>}
-      {!state.nearTreasure && state.hiddenExhibitId && <p className="room-pose-hint">{cameraStatus === 'ready' ? t('安全遮蔽中 · 按空格键开始姿势扫描', 'In cover · Press Space to scan your pose') : t('安全遮蔽中 · 请先点击上方“开启扫描摄像头”', 'In cover · Enable the camera to scan your pose')}</p>}
+      {!state.nearTreasure && state.hiddenExhibitId && <p className="room-pose-hint">{cameraStatus === 'ready' ? t('安全遮蔽中 · 按空格键开始姿势扫描', 'In cover · Press Space to scan your pose') : t('安全遮蔽中 · 请检查摄像头权限', 'In cover · Check camera permissions')}</p>}
       {state.treasureUnlocked && <p className="room-treasure-hint">{t('宝箱已解锁 · 继续前进', 'Chest unlocked · Keep moving')}</p>}
       {!state.ready && <div className="loading-panel" role={state.error ? 'alert' : 'status'}>
         <span className="panel-index">ROOM 01</span>
@@ -135,7 +145,7 @@ function RoomExperience({ onPoseDemo, onTreasureUnlock, resumeState }) {
 
 function App() {
   const t = useGameText();
-  const { stream: cameraStream } = useGameCamera();
+  const { stream: cameraStream, enable: enableCamera, disable: disableCamera } = useGameCamera();
   const [stage, setStage] = useState(() => {
     const requested = new URLSearchParams(window.location.search).get('stage');
     return requested === 'museum' || requested === 'escape' ? requested : 'pipe';
@@ -145,6 +155,39 @@ function App() {
     if (!menuOpen) remember('stage', stage === 'museum-exit' ? 'escape' : stage);
   }, [menuOpen, stage]);
   const [opening, setOpening] = useState(false);
+  const paused = useGamePaused();
+  const priorFocus = useRef(null);
+  const pause = useCallback(() => {
+    priorFocus.current = document.activeElement;
+    setGamePaused(true);
+  }, []);
+  const resume = useCallback(() => {
+    setGamePaused(false);
+    requestAnimationFrame(() => {
+      const target = priorFocus.current;
+      if (target?.isConnected) target.focus();
+      else document.querySelector('.game-host canvas, .pipe-room-frame, .escape-stage')?.focus();
+    });
+  }, []);
+  useEffect(() => {
+    if (menuOpen && !opening) return;
+    const toggle = () => isGamePaused() ? resume() : pause();
+    const onKey = event => {
+      if (event.code !== 'Escape' || event.repeat) return;
+      event.preventDefault(); event.stopImmediatePropagation(); toggle();
+    };
+    const onFrame = event => {
+      if (event.origin === location.origin && event.data?.type === 'lfg:pause-toggle' &&
+          [...document.querySelectorAll('iframe')].some(frame => frame.contentWindow === event.source)) toggle();
+    };
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('message', onFrame);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('message', onFrame);
+    };
+  }, [menuOpen, opening, pause, resume]);
+  useEffect(() => { if (!menuOpen) enableCamera(); }, []);
   const openingAudio = useRef(null);
   useEffect(() => { if (menuOpen) preloadOpening(); }, [menuOpen]);
   const finishOpening = useCallback(() => {
@@ -156,6 +199,10 @@ function App() {
   const [gameOver, setGameOver] = useState(false);
   const [resumeState, setResumeState] = useState(null);
   const [testRun, setTestRun] = useState(0);
+  const [introduced, setIntroduced] = useState([]);
+  const introduction = !gameOver && !activeExhibitId
+    ? (stage === 'pipe' ? 'pipe' : stage === 'museum' ? (treasureUnlockActive ? 'treasure' : 'museum') : null)
+    : null;
 
   const selectTestStage = useCallback((node) => {
     const nextStage = node === 0 ? 'pipe' : 'museum';
@@ -191,7 +238,7 @@ function App() {
   useEffect(() => {
     if (!activeExhibitId) return undefined;
     const exitChallenge = event => {
-      if (event.code !== 'Space' || event.repeat || event.target instanceof HTMLButtonElement) return;
+      if (isGamePaused() || event.code !== 'Space' || event.repeat || event.target instanceof HTMLButtonElement) return;
       event.preventDefault();
       setActiveExhibitId(null);
     };
@@ -202,6 +249,7 @@ function App() {
   const progressNode = stage === 'pipe' ? 0 : stage === 'museum' && !treasureUnlockActive ? 1 : 2;
 
   function renderStage() {
+
   if (gameOver) return <main className="game-shell"><section className="stage-shell game-over-stage">
     <section className="game-over-panel" role="alert"><span>{t('游戏结束', 'GAME OVER')}</span><strong>{t('你被捕了', 'You were caught')}</strong><button onClick={restartGame}>{t('重新开始', 'Restart')}</button></section>
     <GameplayHud alertLevel={resumeState?.alertLevel ?? 0} />
@@ -251,8 +299,20 @@ function App() {
   />;
   }
 
-  if (opening) return <OpeningCutscene audio={openingAudio.current} onComplete={finishOpening} />;
+  const goHome = () => {
+    setGamePaused(false);
+    disableCamera();
+    const url = new URL(location.href);
+    url.searchParams.delete('stage');
+    history.replaceState(history.state, '', url);
+    setOpening(false); setMenuOpen(true); setStage('pipe');
+    setActiveExhibitId(null); setTreasureUnlockActive(false); setGameOver(false);
+    setResumeState(null); setIntroduced([]); setTestRun(run => run + 1);
+  };
+  const pauseLayer = paused && <PauseMenu onResume={resume} onHome={goHome} />;
+  if (opening) return <><div inert={paused} style={{display:'contents'}}><OpeningCutscene audio={openingAudio.current} onComplete={finishOpening} /></div>{pauseLayer}</>;
   if (menuOpen) return <MainMenu onStart={(next, newGame) => {
+    void enableCamera();
     if (newGame) {
       openingAudio.current = createOpeningAudio();
       setStage('pipe');
@@ -262,9 +322,13 @@ function App() {
     setStage(next);
     setMenuOpen(false);
   }} />;
-  return <ProgressNavigationProvider node={progressNode} onSelect={selectTestStage}>
-    <React.Fragment key={testRun}>{renderStage()}</React.Fragment>
-  </ProgressNavigationProvider>;
+  return <><div inert={paused} style={{display:'contents'}}><ProgressNavigationProvider node={progressNode} onSelect={selectTestStage}>
+    <React.Fragment key={testRun}>
+      {renderStage()}
+      {introduction && !introduced.includes(introduction) && <StageIntroduction key={introduction}
+        stage={introduction} onComplete={() => setIntroduced(previous => [...previous, introduction])} />}
+    </React.Fragment>
+  </ProgressNavigationProvider></div>{pauseLayer}</>;
 }
 
 function MuseumHeist() {

@@ -1,3 +1,5 @@
+import { installFramePause, isGamePaused, gameNow } from '../../src/game-pause.js';
+installFramePause();
 import { createFrameLocale } from '../../src/game-locale.js';
 import { GAME_CAMERA_EVENT, requestGameCamera, stopGameCamera } from '../../src/game-camera.js';
 import {DIR_OPPOSITE,TOTAL_LENGTH,HAZARDS,VALVES,routeAt,clamp,JUMP_DURATION,jumpHeight,hazardAt,movementForKey,keyDirection,clampAtLockedValve,steamState,resolveSteamMove,ratSpawnDelay,ratCanBite,CRAWL_STROKE_SECONDS,crawlRate,reachedPipeExit} from './route.js';
@@ -37,7 +39,7 @@ const MP_ROOT=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION
 const HAND_MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const CONNS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function sound(freq=570,duration=.12,type='sine'){try{audio??=new (window.AudioContext||window.webkitAudioContext)();const a=audio;if(a.state==='suspended')a.resume().catch(()=>{});const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.0001,a.currentTime);const fx=Math.max(0,Math.min(100,Number(localStorage.getItem("museum-menu-effects")??65)));if(!fx)return;g.gain.exponentialRampToValueAtTime(.075*fx/100,a.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.01);}catch{}}
-function toast(zh,en){state.toast=[zh,en];state.toastUntil=performance.now()+2600;}
+function toast(zh,en){state.toast=[zh,en];state.toastUntil=gameNow()+2600;}
 function playerSegment(){return routeAt(state.s);}
 async function preload(){
  try{
@@ -72,15 +74,17 @@ async function preload(){
 }
 function pointerInput(k,on){if(on){keys.add(k);if(k==='KeyE')openNearbyValve();if(k==='Space')startJump();}else keys.delete(k);}
 window.addEventListener('keydown',e=>{
+ if(isGamePaused())return;
  const k=e.code;
  if(e.target===$('retry-pipe')&&(k==='Space'||k==='Enter'))return;
  if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Space','Enter','KeyW','KeyA','KeyS','KeyD','KeyE','Escape'].includes(k))e.preventDefault();
- if(state.modalValve){if(k==='Escape')closeValve();if(k==='Enter'&&!state.simHeld){state.simHeld=true;state.keydownSimAt=performance.now();}return;}
+ if(state.modalValve){if(k==='Escape')closeValve();if(k==='Enter'&&!state.simHeld){state.simHeld=true;state.keydownSimAt=gameNow();}return;}
  if(k==='KeyR'&&!e.repeat){restart();return;}
  keys.add(k);if(k==='Space'&&!e.repeat)startJump();if(k==='KeyE'&&!e.repeat)openNearbyValve();
 });
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Enter')state.simHeld=false;});
 window.addEventListener('blur',()=>{keys.clear();state.simHeld=false;state.jumpQueued=false;});
+window.addEventListener('lfg:pause-change',()=>{keys.clear();state.simHeld=false;state.jumpQueued=false;});
 document.querySelectorAll('[data-key]').forEach(el=>{const k=el.dataset.key;el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointerInput(k,true);});for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,()=>pointerInput(k,false));});
 function restart(){
  keys.clear();$('pipe-caught').hidden=true;
@@ -126,7 +130,7 @@ function openNearbyValve(){
  if(sharedCameraStream)startHandCamera();
 }
 function showValveCameraHint(){
- if(EMBEDDED)setText('gesture-status','请在顶部栏开启摄像头，或按住 Enter 模拟开阀。','Enable the camera in the top bar, or hold Enter to simulate opening the valve.');
+ if(EMBEDDED)setText('gesture-status','摄像头不可用，可按住 Enter 模拟开阀。','Camera unavailable. Hold Enter to simulate opening the valve.');
  else setText('gesture-status','等待真实摄像头，或按住 Enter 测试开闸逻辑。','Use the camera or hold Enter to simulate opening the valve.');
 }
 function stopHandCamera(){
@@ -214,6 +218,10 @@ function updateGame(dt,now){
  }
 }
 function roundRect(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function canvasGameFont(size) {
+ const family = document.documentElement.lang.startsWith('zh') ? '"Fusion Pixel 12", "Pixelify Sans", sans-serif' : '"Pixelify Sans", "Fusion Pixel 12", sans-serif';
+ return 'bold ' + size + 'px ' + family;
+}
 function drawWorld(now){
  ctx.clearRect(0,0,WIDTH,HEIGHT);
  if(manifest)ctx.drawImage(worldLayer,0,0); else {ctx.fillStyle='#11344a';ctx.fillRect(0,0,WIDTH,HEIGHT);}
@@ -225,21 +233,21 @@ function drawWorld(now){
  for(const valve of VALVES){
   const x=valve.position[0],y=valve.position[1],unlocked=state.opened[valve.id];
   ctx.save();ctx.strokeStyle=unlocked?'#6cf1c3':'#ffbb75';ctx.globalAlpha=unlocked?.55:.65+.25*Math.sin(seconds*3.7);ctx.lineWidth=4;ctx.shadowColor=unlocked?'#6ef9cf':'#ed9247';ctx.shadowBlur=20;ctx.beginPath();ctx.ellipse(x,y,valve.id==='left'?69:61,64,0,0,Math.PI*2);ctx.stroke();ctx.restore();
-  ctx.save();ctx.font='bold 16px system-ui';ctx.textAlign='center';ctx.fillStyle=unlocked?'#b3f4d8':'#ffd49a';ctx.fillText(unlocked ? t('✓ 已开启', '✓ OPEN') : Math.abs(state.s-valve.at)<139 ? t('E · 开阀', 'E · VALVE') : t('◈ 未开启', '◈ LOCKED'), x, y-82);ctx.restore();
+  ctx.save();ctx.font=canvasGameFont(16);ctx.textAlign='center';ctx.fillStyle=unlocked?'#b3f4d8':'#ffd49a';ctx.fillText(unlocked ? t('✓ 已开启', '✓ OPEN') : Math.abs(state.s-valve.at)<139 ? t('E · 开阀', 'E · VALVE') : t('◈ 未开启', '◈ LOCKED'), x, y-82);ctx.restore();
  }
  drawRats(now);drawPlayer();
  if(foregroundLayer)ctx.drawImage(foregroundLayer,0,0);
  drawPin(123,812,t('入口','START'),'#9dddc5',seconds);drawPin(1538,790,t('出口','EXIT'),'#a4fbb8',seconds);
  if(!EMBEDDED)drawAlertMeter();
- if(state.toastUntil>now){ctx.save();ctx.textAlign='center';ctx.font='bold 18px system-ui';roundRect(245,62,1180,47,12);ctx.fillStyle='#102738e5';ctx.fill();ctx.fillStyle='#fff1ca';ctx.fillText(t(...state.toast),835,92,1140);ctx.restore();}
+ if(state.toastUntil>now){ctx.save();ctx.textAlign='center';ctx.font=canvasGameFont(18);roundRect(245,62,1180,47,12);ctx.fillStyle='#102738e5';ctx.fill();ctx.fillStyle='#fff1ca';ctx.fillText(t(...state.toast),835,92,1140);ctx.restore();}
 }
 function drawAlertMeter(){
  ctx.save();const x=1450,y=106,w=160,h=20;roundRect(x,y,w,h,10);ctx.fillStyle='#0d2030d6';ctx.fill();ctx.strokeStyle='#d08d56';ctx.lineWidth=2;ctx.stroke();
  roundRect(x+4,y+4,w-8,h-8,5);ctx.fillStyle='#233949';ctx.fill();ctx.clip();
  ctx.fillStyle='#ff6e63';ctx.fillRect(x+4,y+4,(w-8)*state.guardAlert/MAX_ALERT,h-8);ctx.restore();
- ctx.save();ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillStyle='#ffd6b3';ctx.fillText(`${t('警戒', 'ALERT')} ${state.guardAlert}%`,x+w/2,y-7);ctx.restore();
+ ctx.save();ctx.font=canvasGameFont(12);ctx.textAlign='center';ctx.fillStyle='#ffd6b3';ctx.fillText(`${t('警戒', 'ALERT')} ${state.guardAlert}%`,x+w/2,y-7);ctx.restore();
 }
-function drawPin(x,y,text,color,t){ctx.save();ctx.shadowBlur=16;ctx.shadowColor=color;ctx.strokeStyle=color;ctx.fillStyle='#102532bb';ctx.lineWidth=2;const by=y-58+Math.sin(t*3)*3;roundRect(x-36,by-17,72,26,6);ctx.fill();ctx.stroke();ctx.font='bold 12px monospace';ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(text,x,by+1);ctx.restore();}
+function drawPin(x,y,text,color,t){ctx.save();ctx.shadowBlur=16;ctx.shadowColor=color;ctx.strokeStyle=color;ctx.fillStyle='#102532bb';ctx.lineWidth=2;const by=y-58+Math.sin(t*3)*3;roundRect(x-36,by-17,72,26,6);ctx.fill();ctx.stroke();ctx.font=canvasGameFont(12);ctx.textAlign='center';ctx.fillStyle=color;ctx.fillText(text,x,by+1);ctx.restore();}
 function drawSteam(x,y,t,h,vent){
  if(!vent.active){ctx.save();ctx.strokeStyle='#73e8c0a6';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(x-12,y-10);ctx.lineTo(x+12,y-10);ctx.moveTo(x-9,y-1);ctx.lineTo(x+9,y-1);ctx.stroke();ctx.restore();return;}
  ctx.save();ctx.globalCompositeOperation='screen';
@@ -286,7 +294,7 @@ function drawPlayer(){
  ctx.drawImage(im,...bounds,x-width/2,y-spriteHeight/2+bob,width,spriteHeight);
  ctx.restore();
 }
-function frame(now){const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
+function frame(){const now=gameNow();if(isGamePaused()){requestAnimationFrame(frame);return;}const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
 function updateSimHold(now){if(state.simHeld){const pct=clamp((now-state.keydownSimAt)/1200,0,1);$('demo-meter-fill').style.width=(pct*100)+'%';if(pct>=1){state.simHeld=false;finishValve('keyboard-simulation');}}else $('demo-meter-fill').style.width='0%';}
 async function startHandCamera(){
  if(!state.modalValve||$('camera-start').disabled||(EMBEDDED&&!sharedCameraStream))return;

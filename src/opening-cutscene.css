@@ -22,3 +22,8 @@
 @keyframes opening-out {0%,42%{opacity:0}100%{opacity:1}}
 @keyframes opening-flicker {0%,100%{opacity:0}32%{opacity:.025}34%{opacity:.055}36%{opacity:0}73%{opacity:.04}75%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.opening-tv-flicker,.opening-art{animation:none!important}}
+
+.stage-intro-overlay {position:fixed;inset:0;display:grid;place-items:center;z-index:30001;pointer-events:none}
+.stage-intro-layer {background:transparent;pointer-events:none}
+.stage-intro-layer .opening-dialogue {bottom:0}
+.stage-intro-skip {top:auto;right:6%;bottom:13%;pointer-events:auto;font-size:1.15cqw}

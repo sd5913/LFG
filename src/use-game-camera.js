@@ -12,18 +12,16 @@ export function useCameraSession() {
   const requestRef = useRef(null);
   const [camera, setCamera] = useState({ stream: null, status: 'idle' });
   const disable = useCallback(() => {
+    requestRef.current = null;
     const stream = streamRef.current;
     streamRef.current = null;
     stopGameCamera(stream);
     setCamera({ stream: null, status: 'idle' });
   }, []);
 
-  const toggle = useCallback(async () => {
+  const enable = useCallback(async () => {
     if (requestRef.current) return;
-    if (streamRef.current) {
-      disable();
-      return;
-    }
+    if (hasLiveVideo(streamRef.current)) return;
 
     const request = {};
     requestRef.current = request;
@@ -56,7 +54,7 @@ export function useCameraSession() {
     stopGameCamera(stream);
   }, []);
 
-  return { ...camera, toggle };
+  return { ...camera, enable, disable };
 }
 
 export function useFrameCamera(ref, frameVisible = true) {

@@ -3,6 +3,7 @@ import { publicAsset } from './public-asset.js';
 import { useGameText } from './use-game-language.js';
 import { readPreference } from './main-menu.jsx';
 import './opening-cutscene.css';
+import { gameTimeout } from './game-pause.js';
 
 const images = ['news', 'poster', 'vent', 'dialogue'].map(name => publicAsset('intro/' + name + '.png'));
 
@@ -22,7 +23,7 @@ export function createOpeningAudio() {
   } catch { return null; }
 }
 
-function playSound(context, metal = false) {
+export function playSound(context, metal = false) {
   if (!context || context.state !== 'running') return;
   const stored = Number(readPreference('effects') ?? 65);
   const volume = Number.isFinite(stored) ? Math.max(0, Math.min(100, stored)) / 100 : 0.65;
@@ -80,18 +81,18 @@ export function OpeningCutscene({ audio, onComplete }) {
   useEffect(() => {
     if (!ready || scene !== 2) return;
     playSound(audio, true);
-    const timer = setTimeout(complete, 2000);
+    const timer = gameTimeout(complete, 2000);
     return () => clearTimeout(timer);
   }, [ready, scene, audio, complete]);
 
   useEffect(() => {
     if (!ready || !line || fading) return;
     if (count >= chars.length) {
-      const timer = setTimeout(nextLine, 1500);
+      const timer = gameTimeout(nextLine, 1500);
       return () => clearTimeout(timer);
     }
     const delay = /[，。！？,.!?]/.test(chars[count - 1] ?? '') ? 220 : 65;
-    const timer = setTimeout(() => {
+    const timer = gameTimeout(() => {
       if (!/\s/.test(chars[count])) playSound(audio);
       setCount(previous => previous + 1);
     }, delay);
@@ -100,7 +101,7 @@ export function OpeningCutscene({ audio, onComplete }) {
 
   useEffect(() => {
     if (!fading) return;
-    const timer = setTimeout(() => {
+    const timer = gameTimeout(() => {
       setScene(previous => previous + 1);
       setCount(0);
       setFading(false);

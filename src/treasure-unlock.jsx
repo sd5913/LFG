@@ -1,3 +1,4 @@
+import { isGamePaused, gameNow, gameTimeout } from './game-pause.js';
 import { publicAsset } from './public-asset.js';
 import { hasLiveVideo } from './game-camera.js';
 import { GameplayHud } from './gameplay-hud.jsx';
@@ -76,7 +77,7 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
   const [scanning, setScanning] = useState(false);
   const [unlockPhase, setUnlockPhase] = useState('challenge');
   const [status, setStatus] = useState(['摄像头未开启', 'Camera off']);
-  const [message, setMessage] = useState(['在顶部栏开启摄像头后，依次完成四个手势。', 'Enable the camera in the top bar, then complete the four gestures.']);
+  const [message, setMessage] = useState(['依次完成四个手势。', 'Complete the four gestures.']);
   const [snapshot, setSnapshot] = useState(() => machineRef.current.snapshot());
   const [lastGesture, setLastGesture] = useState(GESTURES.NONE);
 
@@ -90,10 +91,10 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
   useEffect(() => {
     if (unlockPhase === 'challenge') return;
 
-    const timer = unlockPhase === 'animation' ? window.setTimeout(() => {
+    const timer = unlockPhase === 'animation' ? gameTimeout(() => {
       setUnlockPhase('success');
       setMessage(['成功偷取宝藏，请逃离博物馆！', 'Treasure secured. Escape the museum!']);
-    }, 2150) : window.setTimeout(onComplete, 1500);
+    }, 2150) : gameTimeout(onComplete, 1500);
 
     return () => window.clearTimeout(timer);
   }, [unlockPhase, onComplete]);
@@ -106,7 +107,7 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
     setSnapshot(machineRef.current.snapshot());
     if (!hasLiveVideo(cameraStream)) {
       setStatus(['摄像头未开启', 'Camera off']);
-      setMessage(['请在顶部栏开启摄像头。', 'Enable the camera in the top bar.']);
+      setMessage(['请检查摄像头权限。', 'Check camera permissions.']);
       return undefined;
     }
 
@@ -136,7 +137,7 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
         if (cancelled) return;
         releaseSensor();
         setStatus(['识别启动失败', 'Could not start detection']);
-        setMessage(['请检查网络后，从顶部栏重新开启摄像头。', 'Check your connection, then restart the camera from the top bar.']);
+        setMessage(['请检查网络和摄像头权限。', 'Check your connection and camera permissions.']);
         console.error(error);
       }
     }
@@ -149,7 +150,10 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
 
   useEffect(() => {
     if (!scanning) return undefined;
+    let wasPaused = false;
     const infer = (now) => {
+      if (isGamePaused()) { wasPaused = true; frameRef.current = requestAnimationFrame(infer); return; }
+      if (wasPaused) { machineRef.current.lastAngle = null; machineRef.current.lastTime = null; wasPaused = false; }
       const video = videoRef.current;
       if (video?.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.currentTime !== lastVideoTimeRef.current && now - lastInferenceRef.current > 55) {
         lastVideoTimeRef.current = video.currentTime; lastInferenceRef.current = now;
@@ -161,7 +165,7 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
           }) : null;
           gestureRef.current = result?.gesture ?? GESTURES.NONE; angleRef.current = result?.angle ?? null;
           if (landmarks) lastSeenRef.current = now;
-          const machineSnapshot = machineRef.current.update({ gesture: gestureRef.current, angle: angleRef.current, now });
+          const machineSnapshot = machineRef.current.update({ gesture: gestureRef.current, angle: angleRef.current, now: gameNow() });
           const expected = machineSnapshot.stepIndex === 3 ? GESTURES.FIST : STEPS[Math.min(machineSnapshot.stepIndex, 3)].id;
           drawSkeleton(canvasRef.current, landmarks, gestureRef.current === expected && !machineSnapshot.unlocked);
           setLastGesture(gestureRef.current); setSnapshot(machineSnapshot);
@@ -184,14 +188,13 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
 
   const reset = () => {
     if (unlockPhase !== 'challenge') return;
-    machineRef.current.reset(); setSnapshot(machineRef.current.snapshot()); gestureRef.current = GESTURES.NONE; setLastGesture(GESTURES.NONE); setMessage(scanning ? ['请从第一个手势开始解锁。', 'Start again from the first gesture.'] : ['在顶部栏开启摄像头后，依次完成四个手势。', 'Enable the camera in the top bar, then complete the four gestures.']);
+    machineRef.current.reset(); setSnapshot(machineRef.current.snapshot()); gestureRef.current = GESTURES.NONE; setLastGesture(GESTURES.NONE); setMessage(scanning ? ['请从第一个手势开始解锁。', 'Start again from the first gesture.'] : ['依次完成四个手势。', 'Complete the four gestures.']);
   };
   const current = Math.min(snapshot.stepIndex, 3);
   const step = STEPS[current];
   const hasRecentHand = scanning && performance.now() - lastSeenRef.current < 500;
   const expected = current === 3 ? GESTURES.FIST : step.id;
   const matching = hasRecentHand && lastGesture === expected && !snapshot.unlocked;
-  const holdLabel = current < 3 && !snapshot.unlocked ? t(`保持进度 ${(snapshot.progress * 2).toFixed(1)} / 2.0 秒`, `Hold ${(snapshot.progress * 2).toFixed(1)} / 2.0 s`) : snapshot.unlocked ? t('解锁完成', 'Unlock complete') : t(`旋转进度 ${snapshot.rotationDegrees}° / ${ROTATION_TARGET_DEGREES}°`, `Rotation ${snapshot.rotationDegrees}° / ${ROTATION_TARGET_DEGREES}°`);
 
   return <main className="game-shell unlock-app" aria-label={t('宝箱手势解锁', 'Gesture chest unlock')}>
     <section className="stage-shell unlock-frame">
@@ -201,14 +204,14 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
       <div className="unlock-top-cards" aria-label={t('解锁步骤', 'Unlock steps')}>{CARD_ASSETS.map((asset, index) => {
         const state = snapshot.unlocked || index < snapshot.stepIndex ? 'completed' : (scanning || snapshot.stepIndex > 0) && index === current ? 'selected' : 'idle';
         return <div className={`unlock-gesture-card ${state}`} style={{ left: `${CARD_LEFTS[index]}%` }} key={asset}>
-          <img src={cardAsset(asset, state)} alt={t(`第 ${index + 1} 步手势`, `Gesture ${index + 1}`)} /><img className="unlock-selection-frame" src={`${ASSET_ROOT}/gesture_selection_frame.png`} alt="" /><img className="unlock-completed-check" src={`${ASSET_ROOT}/gesture_completed_check.png`} alt={t('完成', 'Complete')} />
+          <img src={cardAsset(asset, state)} alt={t(`第 ${index + 1} 步手势`, `Gesture ${index + 1}`)} /><img className="unlock-selection-frame" src={`${ASSET_ROOT}/gesture_selection_frame.png`} alt="" />
         </div>;
       })}</div>
       <section className={`unlock-feedback ${matching || snapshot.unlocked ? 'matching' : ''}`} aria-label={t('实时手势识别反馈', 'Live gesture feedback')}>
         <canvas className="unlock-hand-skeleton" ref={canvasRef} width="640" height="480" aria-label={t('实时手势骨架', 'Live hand landmarks')} />
         <img className="unlock-feedback-check" src={`${ASSET_ROOT}/recognition_check_green.png`} alt="" />
-        <div className="unlock-feedback-copy"><span>{snapshot.unlocked ? t('解锁完成', 'Unlock complete') : matching ? t('目标手势匹配', 'Gesture matched') : scanning ? t('实时手势识别', 'Live gesture detection') : t('识别待机', 'Scanner idle')}</span><strong>{snapshot.unlocked ? t('宝箱已开启', 'Chest open') : scanning ? t(...labels[lastGesture]) : t('等待摄像头画面', 'Waiting for camera')}</strong><small>{snapshot.unlocked ? t('四个目标手势已完成', 'All four gestures complete') : matching ? current < 3 ? t('保持当前动作满 2 秒', 'Hold for 2 seconds') : t('保持握拳并旋转手腕', 'Keep your fist closed and rotate') : scanning ? t('将一只手置于摄像头前', 'Hold one hand in front of the camera') : t('摄像头由顶部栏控制', 'Use the camera button in the top bar')}</small></div>
-        <div className="unlock-hold-progress"><span>{holdLabel}</span><div><i style={{ transform: `scaleX(${snapshot.progress})` }} /></div></div>
+        <div className="unlock-feedback-copy"><span>{snapshot.unlocked ? t('解锁完成', 'Unlock complete') : matching ? t('目标手势匹配', 'Gesture matched') : scanning ? t('实时手势识别', 'Live gesture detection') : t('识别待机', 'Scanner idle')}</span><strong>{snapshot.unlocked ? t('宝箱已开启', 'Chest open') : scanning ? t(...labels[lastGesture]) : t('等待摄像头画面', 'Waiting for camera')}</strong></div>
+        <div className="unlock-hold-progress"><div><i style={{ transform: `scaleX(${snapshot.progress})` }} /></div></div>
       </section>
       <section className={`unlock-dial ${matching || (current === 3 && snapshot.progress > 0) ? 'active' : ''} ${current === 3 && !snapshot.unlocked ? 'rotating' : ''}`} aria-label={t('解锁转盘', 'Combination dial')}>
         <img className="unlock-dial-hub" src={`${ASSET_ROOT}/dial_base_new.png`} alt={t('钥匙孔', 'Keyhole')} />
@@ -216,12 +219,13 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
         <img className="unlock-dial-pointer" src={`${ASSET_ROOT}/dial_arrow_new.png`} alt="" />
       </section>
       <section className={`unlock-instruction ${current === 3 && !snapshot.unlocked ? 'rotate' : ''}`} aria-label={t('当前目标手势', 'Target gesture')}>
-        <img className="unlock-target-icon" src={`${ASSET_ROOT}/${TARGET_ASSETS[current]}`} alt={t(...step.title)} /><img className="unlock-target-rotate" src={`${ASSET_ROOT}/target_pinch_and_rotate.png`} alt="" /><img className="unlock-rotation-arrow" src={`${ASSET_ROOT}/rotation_arrow_clockwise.png`} alt={t('顺时针旋转', 'Clockwise rotation')} />
-        <div className="unlock-instruction-copy"><span>{t('当前目标', 'Target gesture')}</span><strong>{snapshot.unlocked ? t('宝箱已解锁', 'Chest unlocked') : t(...step.title)}</strong><small>{snapshot.unlocked ? t('四个手势序列已完成', 'All four gestures complete') : t(...step.detail)}</small></div>
+        <img className="unlock-target-icon" src={`${ASSET_ROOT}/${TARGET_ASSETS[current]}`} alt={t(...step.title)} />
+        <img className="unlock-target-rotate" src={`${ASSET_ROOT}/target_pinch_and_rotate.png`} alt="" />
+        <img className="unlock-rotation-arrow" src={`${ASSET_ROOT}/rotation_arrow_clockwise.png`} alt={t('顺时针旋转', 'Clockwise rotation')} />
       </section>
       <section className="unlock-progress-track" aria-label={t('解锁进度', 'Unlock progress')}><div className="unlock-progress-fill-mask"><img style={{ transform: `scaleX(${snapshot.unlocked ? 1 : (snapshot.stepIndex + snapshot.progress) / STEPS.length})` }} src={`${ASSET_ROOT}/progress_fill_gold.png`} alt="" /></div><div className="unlock-progress-nodes">{CARD_ASSETS.map((asset, index) => { const state = snapshot.unlocked || index < snapshot.stepIndex ? 'completed' : (scanning || snapshot.stepIndex > 0) && index === current ? 'selected' : 'idle'; return <img className={state} style={{ left: `${NODE_LEFTS[index]}%` }} src={`${ASSET_ROOT}/progress_token_${state}.png`} alt={t(`第 ${index + 1} 步进度`, `Step ${index + 1} progress`)} key={asset} />; })}</div></section>
       {unlockPhase === 'challenge' && <div className="unlock-stage-controls"><button type="button" className="unlock-reset-toggle" onClick={reset}>{t('重置', 'Reset')}</button><button type="button" className="unlock-exit-toggle" onClick={onExit}>{t('返回展厅', 'Back to gallery')}</button><span>{t(...status)}</span></div>}
-      <div className={`unlock-message ${snapshot.unlocked ? 'success' : ''}`} role="status">{t(...message)}</div><video ref={videoRef} className="unlock-sensor-video" autoPlay muted playsInline aria-hidden="true" />
+      <video ref={videoRef} className="unlock-sensor-video" autoPlay muted playsInline aria-hidden="true" />
       {unlockPhase !== 'challenge' && <ChestUnlockSequence phase={unlockPhase} />}
       </section>
     </section>

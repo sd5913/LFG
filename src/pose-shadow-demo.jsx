@@ -1,3 +1,4 @@
+import { isGamePaused, gameNow } from './game-pause.js';
 import { publicAsset } from './public-asset.js';
 import { hasLiveVideo } from './game-camera.js';
 import { GameplayHud } from './gameplay-hud.jsx';
@@ -226,6 +227,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
     const canvas = canvasRef.current;
     const landmarker = landmarkerRef.current;
     if (!video || !canvas || !landmarker || !streamRef.current) return;
+    if (isGamePaused()) { animationFrameRef.current = requestAnimationFrame(detectFrame); return; }
     if (video.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA && video.currentTime !== lastVideoTimeRef.current) {
       lastVideoTimeRef.current = video.currentTime;
       const landmarks = landmarker.detectForVideo(video, performance.now()).landmarks[0];
@@ -234,7 +236,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
       const matching = Boolean(guide?.isMatched);
       drawPose(canvas, landmarks, matching, target, guide);
       setIsMatching(matching);
-      const now = performance.now();
+      const now = gameNow();
       actionStartedAtRef.current ??= now;
       const elapsed = now - actionStartedAtRef.current;
       elapsedRef.current = elapsed;
@@ -314,7 +316,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
         await video.play();
         if (cancelled) return;
         lastVideoTimeRef.current = -1;
-        actionStartedAtRef.current = performance.now() - elapsedRef.current;
+        actionStartedAtRef.current = gameNow() - elapsedRef.current;
         setIsRunning(true);
         setStatus(['扫描灯靠近 · 模仿目标姿势', 'Scan light approaching · Match the target pose']);
         animationFrameRef.current = requestAnimationFrame(detectFrame);
@@ -351,7 +353,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
 
           <section className="pose-screen">
             <img src={asset('pose_screen_panel.png')} alt="" />
-            <p className="target-step">{t('目标动作', 'Target pose')} 01 / 01 · {t(...target.title)}</p>
+            <p className="target-step">{t(...target.title)}</p>
             <img className="pose-reference-backdrop" src={target.referenceImage} alt="" />
             <canvas ref={canvasRef} width="1124" height="596" aria-label={t('目标姿势虚影与实时关节点识别', 'Target silhouette and live body tracking')} />
             <div className="pose-progress" aria-label={`${t('姿势匹配进度', 'Pose match')} ${Math.round(holdProgress)}%`}>
@@ -359,14 +361,14 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
               <div className="pose-meter"><img src={asset('pose_progress_frame.png')} alt="" /><img className="meter-fill" style={{ clipPath: `inset(0 ${100 - holdProgress}% 0 0)` }} src={asset('pose_progress_fill_segments.png')} alt="" /></div>
               <strong>{Math.round(holdProgress)}%</strong>
             </div>
-            {!isRunning && <p className="scan-hint">{error ? t('无法启动姿势扫描', 'Could not start the pose scanner') : hasLiveVideo(cameraStream) ? t('正在接入已开启的扫描摄像头…', 'Connecting to the camera…') : t('请在顶部栏开启摄像头', 'Enable the camera in the top bar')}</p>}
+            {!isRunning && <p className="scan-hint">{error ? t('无法启动姿势扫描', 'Could not start the pose scanner') : hasLiveVideo(cameraStream) ? t('正在接入已开启的扫描摄像头…', 'Connecting to the camera…') : t('请检查摄像头权限', 'Check camera permissions')}</p>}
           </section>
 
           <footer className="result-banner">
             <img src={asset('result_banner_blank.png')} alt="" />
             <div className="result-copy"><span>{t('成功：获得安全窗口', 'Success: Brief cover')}</span><b className="scan-auto-label">{isRunning ? t('扫描中', 'Scanning') : t('等待摄像头', 'Waiting for camera')}</b><em>{t('失败：警戒上升', 'Failure: Alert increases')}</em></div>
           </footer>
-          {error && <p className="error-message">{t('请检查网络后，从顶部栏重新开启摄像头。', 'Check your connection, then restart the camera from the top bar.')}</p>}
+          {error && <p className="error-message">{t('请检查网络和摄像头权限。', 'Check your connection and camera permissions.')}</p>}
         </section>
         <video ref={videoRef} muted playsInline />
       </section>

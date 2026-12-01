@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@600;700;900&family=Press+Start+2P&display=swap');
+@import './game-fonts.css';
 
 :root { font-family: ui-monospace, "SFMono-Regular", Menlo, monospace; color: #f3dcaa; background: #08171e; color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -157,7 +157,7 @@ button { font: inherit; }
 .unlock-feedback-copy { position: absolute; right: 8%; bottom: 17%; left: 8%; color: #c8e6eb; line-height: 1.15; text-align: center; text-shadow: 0 2px 4px #00111b; }.unlock-feedback-copy span, .unlock-instruction-copy span { display: block; color: #78edff; font-size: clamp(6px, .62vw, 11px); letter-spacing: .12em; }.unlock-feedback-copy strong { display: block; margin: 3% 0 1%; color: #f9d47b; font-size: clamp(8px, .78vw, 14px); }.unlock-feedback-copy small { display: block; font-size: clamp(5px, .53vw, 9px); }
 .unlock-hold-progress { position: absolute; right: 10%; bottom: 5.5%; left: 10%; color: #a9f6ff; font-size: clamp(5px, .48vw, 9px); letter-spacing: .04em; text-align: center; text-shadow: 0 1px 3px #00111b; }.unlock-hold-progress > div { height: clamp(3px, .35vw, 6px); margin-top: 4%; overflow: hidden; border: 1px solid #61d4e5; border-radius: 999px; background: #061a2a; box-shadow: 0 0 7px #25c6d860 inset; }.unlock-hold-progress i { display: block; width: 100%; height: 100%; transform-origin: left center; background: linear-gradient(90deg, #2de7ef, #87ffc2); box-shadow: 0 0 10px #69ffd8; transition: transform .1s linear; }
 .unlock-dial { top: 19%; left: 33%; width: 34.47%; aspect-ratio: 1; }.unlock-dial-rotor { position: absolute; inset: 0; width: 100%; height: 100%; transform-origin: center; transition: transform .12s linear, filter .2s ease; }.unlock-dial.active .unlock-dial-rotor { filter: drop-shadow(0 0 16px #ffad36aa); }.unlock-dial-hub { position: absolute; z-index: 2; top: 36.1%; left: 32.95%; width: 34.55%; }.unlock-dial-pointer { position: absolute; z-index: 3; top: -.85%; left: 42%; width: 15.28%; }.unlock-dial-cue { position: absolute; z-index: 4; right: 4%; bottom: 10%; width: 21%; opacity: 0; filter: drop-shadow(0 0 9px #ffaf2f); transform: translateY(5%) scale(.88); transition: opacity .2s ease, transform .2s ease; }.unlock-dial.rotating .unlock-dial-cue { opacity: 1; transform: translateY(0) scale(1); animation: unlock-rotation-cue 1s ease-in-out infinite; }@keyframes unlock-rotation-cue { 50% { filter: drop-shadow(0 0 16px #ffd05a); transform: translateY(-3%) scale(1.04); } }
-.unlock-instruction { top: 30%; left: 76.84%; width: 17.4%; height: 32.5%; overflow: hidden; }.unlock-target-icon { position: absolute; top: 23%; left: 34%; width: 31%; filter: drop-shadow(0 0 6px #ffa42688); }.unlock-target-rotate, .unlock-rotation-arrow { position: absolute; opacity: 0; transition: opacity .2s ease; }.unlock-target-rotate { top: 6%; left: 4%; width: 92%; height: 86%; }.unlock-rotation-arrow { top: 6%; left: 42%; width: 55%; height: 86%; }.unlock-instruction.rotate .unlock-target-icon { opacity: 0; }.unlock-instruction.rotate .unlock-target-rotate, .unlock-instruction.rotate .unlock-rotation-arrow { opacity: 1; }.unlock-instruction-copy { position: absolute; z-index: 2; right: 6%; bottom: 6%; left: 6%; color: #d9eced; text-align: center; text-shadow: 0 2px 4px #00111b; }.unlock-instruction-copy strong { display: block; margin: 2% 0; color: #ffcf62; font-size: clamp(8px, .76vw, 13px); }.unlock-instruction-copy small { display: block; font-size: clamp(5px, .52vw, 9px); }
+.unlock-instruction { top: 33%; left: 76.84%; width: 17.4%; height: 32.5%; overflow: hidden; }.unlock-target-icon { position: absolute; top: 50%; left: 50%; width: 58%; height: 72%; object-fit: contain; transform: translate(-50%, -50%); filter: drop-shadow(0 0 6px #ffa42688); }.unlock-target-rotate, .unlock-rotation-arrow { position: absolute; opacity: 0; transition: opacity .2s ease; }.unlock-target-rotate { top: 5%; left: 4%; width: 92%; height: 90%; }.unlock-rotation-arrow { top: 5%; left: 42%; width: 55%; height: 90%; }.unlock-instruction.rotate .unlock-target-icon { opacity: 0; }.unlock-instruction.rotate .unlock-target-rotate, .unlock-instruction.rotate .unlock-rotation-arrow { opacity: 1; }.unlock-instruction-copy { position: absolute; z-index: 2; right: 6%; bottom: 6%; left: 6%; color: #d9eced; text-align: center; text-shadow: 0 2px 4px #00111b; }.unlock-instruction-copy strong { display: block; margin: 2% 0; color: #ffcf62; font-size: clamp(8px, .76vw, 13px); }.unlock-instruction-copy small { display: block; font-size: clamp(5px, .52vw, 9px); }
 .unlock-progress-track { top: 82.6%; left: 19.8%; width: 59.8%; height: 13%; }.unlock-progress-fill-mask { position: absolute; top: 36%; right: 2%; left: 2%; height: 30%; overflow: hidden; border-radius: 100px; }.unlock-progress-fill-mask img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: left center; transition: transform .16s ease-out; }.unlock-progress-nodes { position: absolute; inset: 0; }.unlock-progress-nodes img { position: absolute; top: 1%; width: 12.7%; aspect-ratio: 127 / 123; transition: transform .15s ease; }.unlock-progress-nodes img.selected { transform: scale(1.14); }
 .unlock-stage-controls { z-index: 5; top: 21%; left: 2.7%; display: flex; align-items: center; gap: .45rem; max-width: 29%; }.unlock-stage-controls button { border: 1px solid #f7bd4d; border-radius: 4px; padding: clamp(3px, .44vw, 7px) clamp(5px, .67vw, 11px); background: #6d2e1fbf; color: #fff0c6; box-shadow: 0 0 12px #f3a52c55; font: 800 clamp(6px, .62vw, 11px) ui-monospace, monospace; letter-spacing: .03em; cursor: pointer; }.unlock-stage-controls button:hover:not(:disabled) { background: #9b4425; }.unlock-stage-controls .unlock-reset-toggle { border-color: #738da1; background: #163c58c9; color: #caefff; box-shadow: none; }.unlock-stage-controls .unlock-exit-toggle { border-color: #a88069; background: #382522d4; color: #f0ccac; box-shadow: none; }.unlock-stage-controls span { color: #9dc9d8; font-size: clamp(5px, .5vw, 9px); text-shadow: 0 1px 3px #000; white-space: nowrap; }
 .unlock-message { z-index: 4; top: 76.8%; right: 25%; left: 25%; min-height: 2em; color: #ffe19b; font-size: clamp(7px, .65vw, 12px); font-weight: 700; letter-spacing: .06em; text-align: center; text-shadow: 0 2px 6px #1d0505; }.unlock-message.success { color: #89ffc0; text-shadow: 0 0 12px #47e992; }.unlock-sensor-video { position: fixed; right: -2px; bottom: -2px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
@@ -292,3 +292,39 @@ button { font: inherit; }
   height: auto;
   pointer-events: none;
 }
+
+.pause-overlay {position:fixed;inset:0;z-index:40000;background:rgba(0,0,0,.5);display:grid;place-items:center}
+.pause-panel {width:min(420px,84vw);display:grid;gap:14px;padding:24px;color:#ffedc6;text-align:center;font:bold clamp(16px,2vw,26px) Georgia,'Songti SC',SimSun,serif}
+.pause-panel button,.pause-panel select {border:2px solid #e3b762;background:#10223c;color:#ffedc6;padding:.65em;font:inherit;cursor:pointer}
+.pause-panel button:hover,.pause-panel button:focus-visible {background:#334663;outline:2px solid #ffe3a4}
+.pause-panel label {display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:.75em}
+.game-paused *, .game-paused *::before, .game-paused *::after {animation-play-state:paused!important}
+
+/* Restore only the street-run route strip, centered over the chase view. */
+.escape-route-hud.escape-run-progress {
+  z-index: 55; top: 2.2%; left: 50%; width: 44%; height: 8.5%;
+  transform: translateX(-50%); box-sizing: border-box; pointer-events: none;
+  border: 1px solid #b38a54; box-shadow: 0 2px 0 #091321, inset 0 0 0 1px #0c1726;
+  background: #0b1d2d url('/stealth-ui/top_hud_background.png') center / 100% 100% no-repeat;
+}
+.escape-run-progress .escape-route-line { flex: none; width: 73%; margin: 0 auto; height: clamp(2px, .32vw, 5px); }
+.escape-run-progress .escape-route-player { width: 9%; height: auto; z-index: 3; transform: translate(-50%, -50%); }
+.escape-run-progress .escape-route-start, .escape-run-progress .escape-route-van {
+  top: 50%; width: 11%; height: 88%; object-fit: contain; transform: translate(-50%, -50%);
+}
+.escape-run-progress .escape-route-start { left: 6.5%; }
+.escape-run-progress .escape-route-van { left: 93.5%; }
+.escape-run-progress .escape-route-line i { width: clamp(4px, .55vw, 9px); height: clamp(4px, .55vw, 9px); }
+
+.escape-health {position:absolute;z-index:56;right:3%;top:2.5%;height:8%;width:17%;display:flex;align-items:center;justify-content:flex-end;gap:7%;pointer-events:none}
+.escape-heart {position:relative;width:27%;aspect-ratio:1.216;overflow:hidden;flex-shrink:0}
+.escape-heart img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+.escape-heart.lost {animation:escape-heart-lost .2s steps(1,end) 3 forwards}
+@keyframes escape-heart-lost {0%{opacity:1}50%,100%{opacity:0}}
+.escape-guard { bottom:calc(100% - var(--road-top) - var(--ground-offset) + var(--guard-lift,0%)); transition: left .04s linear,bottom .04s linear }
+
+/* Match the opaque sprite height and align the lowest visible pixel. */
+.escape-heart {aspect-ratio:1000 / 816}
+.escape-heart img {inset:auto;width:131.2%;height:auto;left:-15.6%;top:-28.43%;max-width:none;object-fit:initial}
+.escape-guard.guard-jump {--guard-height:calc(var(--thief-height) * 1.018);--ground-offset:calc(var(--guard-height) * 110 / 1170);transform:translateX(-51.9%)}
+.escape-guard.guard-crouch {--guard-height:calc(var(--thief-height) * .56);--ground-offset:calc(var(--guard-height) * 95 / 887)}

@@ -1,3 +1,5 @@
+import { installFramePause, isGamePaused, gameTimeout, gameInterval } from '../src/game-pause.js';
+installFramePause();
 import { createFrameLocale } from '../src/game-locale.js';
 import { GAME_CAMERA_EVENT, hasLiveVideo, requestGameCamera, stopGameCamera } from '../src/game-camera.js';
 const $ = id => document.getElementById(id);
@@ -89,7 +91,7 @@ async function loadCamera(sharedStream, attempt){
   state.mode='camera';setText('camera-status', '实时识别中', 'Live detection');document.querySelector('.preview').classList.add('ready');scan();
   return true;
 }
-function scan(){if(state.mode!=='camera')return;state.raf=requestAnimationFrame(scan);if($video.readyState<2||$video.currentTime===state.lastVideo)return;state.lastVideo=$video.currentTime;try{const points=state.model.detectForVideo($video,performance.now()).landmarks?.[0];draw(points);const g=classify(points);state.frames=g&&g===state.detected?state.frames+1:1;state.detected=g;if(state.frames>=3)state.stable=g;showGesture(state.stable)}catch{setText('camera-status', '识别暂时中断', 'Detection interrupted')}}
+function scan(){if(state.mode!=='camera')return;state.raf=requestAnimationFrame(scan);if(isGamePaused()||$video.readyState<2||$video.currentTime===state.lastVideo)return;state.lastVideo=$video.currentTime;try{const points=state.model.detectForVideo($video,performance.now()).landmarks?.[0];draw(points);const g=classify(points);state.frames=g&&g===state.detected?state.frames+1:1;state.detected=g;if(state.frames>=3)state.stable=g;showGesture(state.stable)}catch{setText('camera-status', '识别暂时中断', 'Detection interrupted')}}
 function stopCamera() {
   cameraAttempt++;
   cancelAnimationFrame(state.raf);
@@ -119,7 +121,7 @@ function reveal(player, police){
   renderScore();
   if (state.round < 3) {
     setResult('3 秒后开始下一回合', 'Next round in 3 seconds');
-    state.roundPause = setTimeout(countdown, ROUND_PAUSE_MS);
+    state.roundPause = gameTimeout(countdown, ROUND_PAUSE_MS);
     return;
   }
   stopCamera();state.mode='idle';setText('round-label', '三回合结束', 'Match finished');
@@ -136,13 +138,13 @@ function reveal(player, police){
           : `You won ${state.playerWins}:${state.policeWins} and escaped!`, 'win');
     } else {
       setResult(inStreetEscape
-        ? `保安以 ${state.policeWins}:${state.playerWins} 获胜，警戒上升！`
+        ? `保安以 ${state.policeWins}:${state.playerWins} 获胜，失去一颗生命！`
         : `保安以 ${state.policeWins}:${state.playerWins} 获胜，小偷被逮捕。`,
-        inStreetEscape ? `The guard won ${state.policeWins}:${state.playerWins}. Alert increased!`
+        inStreetEscape ? `The guard won ${state.policeWins}:${state.playerWins}. Lost one heart!`
           : `The guard won ${state.policeWins}:${state.playerWins} and caught you.`, 'lose');
     }
     if (inStreetEscape) {
-      state.roundPause = setTimeout(() => {
+      state.roundPause = gameTimeout(() => {
         window.parent.postMessage({ type: 'street-rps-result', outcome }, window.location.origin);
       }, ROUND_PAUSE_MS);
       return;
@@ -158,9 +160,9 @@ function countdown(){
   showPoliceGesture(null);showPlayerGesture(null);$('count').className='count';setText('count', n);
   const spin=()=>highlightCountdownGesture(gestures[spinIndex++%gestures.length]);
   spin();
-  state.gestureTimer=setInterval(spin,130);
+  state.gestureTimer=gameInterval(spin,130);
   setText('phase', `第 ${state.round+1} 回合：倒数结束时锁定手势`, `Round ${state.round+1}: Your gesture locks when the countdown ends`);setResult('');
-  state.timer = setInterval(() => {
+  state.timer = gameInterval(() => {
     n--;
     if (n > 0) {
       setText('count', n);
@@ -174,7 +176,7 @@ function countdown(){
     clearInterval(state.gestureTimer);
     const player = state.mode === 'demo' ? state.selected : state.stable;
     highlightCountdownGesture(police);
-    state.revealTimer = setTimeout(() => {
+    state.revealTimer = gameTimeout(() => {
       clearCountdownGesture();
       reveal(player, police);
     }, 260);
