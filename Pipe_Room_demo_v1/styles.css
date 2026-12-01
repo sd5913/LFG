@@ -1,8 +1,219 @@
 @import '../src/game-fonts.css';
 :root{color-scheme:dark;font-family:Inter,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;background:#071322;color:#edf5fb}*{box-sizing:border-box}body{display:grid;place-items:center;margin:0;height:100dvh;overflow:hidden;background:#071322}button{font:inherit}.game-frame{width:min(100vw, calc(100dvh * 16 / 9));aspect-ratio:16 / 9;outline:1px solid #3b6070;outline-offset:-1px;border-radius:12px;position:relative;overflow:hidden;background:#081927;box-shadow:0 10px 34px #0009}#game{display:block;width:100%;height:100%;image-rendering:auto;touch-action:none}.btn{color:#e2edf3;border:1px solid #415b6f;padding:10px 14px;border-radius:6px;background:#183146;font-size:12px;cursor:pointer;font-weight:700}.btn:hover{filter:brightness(1.13)}.btn.primary{background:#d8b47b;border-color:#f3d49a;color:#122437}.btn.outline{background:transparent}.result{position:absolute;inset:0;background:#071323cf;display:grid;place-items:center;z-index:5}.result[hidden]{display:none}.result-card{padding:26px 32px;background:#102b38;border:1px solid #a7bf97;border-radius:13px;text-align:center;box-shadow:0 0 40px #7bdcc548;max-width:90%}.result-icon{font-size:48px;color:#9eefd7}.result-card p{font:12px monospace;color:#e8c48a;letter-spacing:.25em}.result-card h2{font-size:28px;margin:7px 0 12px}.result-card>span:not(.result-icon){font-size:13px;color:#b5d1d9;display:block;margin-bottom:20px}
-.modal-backdrop{position:fixed;inset:0;background:#030a15d9;backdrop-filter:blur(6px);display:grid;place-items:center;padding:18px;z-index:20}.modal-backdrop[hidden]{display:none}.modal{width:min(970px,100%);max-height:calc(100dvh - 36px);background:#102332;border:1px solid #62818d;border-radius:14px;box-shadow:0 30px 100px #000d;overflow:auto}.modal-header{padding:18px 22px;background:#172c3d;display:flex;align-items:center;justify-content:space-between}.modal-header small{color:#c9b37b;font-size:10px;letter-spacing:.15em}.modal-header h2{font-size:22px;margin:7px 0 0}.x-btn{font-size:26px;background:none;border:none;color:#d2e3e9;cursor:pointer}.modal-body{display:grid;grid-template-columns:1.15fr 1fr;gap:19px;padding:18px}.camera-view{position:relative;aspect-ratio:4/3;background:#0c1a25;border:1px solid #405f73;border-radius:9px;overflow:hidden}.camera-view video,.camera-view canvas{position:absolute;left:0;top:0;width:100%;height:100%;object-fit:contain;transform:scaleX(-1)}.camera-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:10px;flex-direction:column;color:#a3bed2;text-align:center;padding:24px;font-size:34px}.camera-empty strong{letter-spacing:.08em;font:700 14px monospace}.camera-empty span{font-size:12px;line-height:1.7}.camera-tag{position:absolute;top:10px;left:10px;border:1px solid #66878d;background:#0c2738d0;padding:5px 8px;border-radius:4px;color:#abdfc9;font:10px monospace}.valve-how{display:flex;flex-direction:column;align-items:stretch;gap:12px}.modal-step{color:#d6b378;font:700 11px monospace;letter-spacing:.1em}.gesture-picture{display:flex;align-items:center;gap:18px;background:#122c3e;border:1px solid #3e5e73;padding:14px;border-radius:8px}.hand-emoji{font-size:60px}.gesture-picture b{display:block;font-size:16px;margin-bottom:6px}.gesture-picture span{color:#a3becb;font-size:12px;line-height:1.8}.gesture-track{height:10px;border-radius:7px;background:#293f4e;overflow:hidden}.gesture-track>span{display:block;width:0%;height:100%;background:linear-gradient(90deg,#63c3c0,#efd295)}.gesture-status{color:#c0d6e0;font-size:12px;line-height:1.7;min-height:22px}.modal-bottom{padding:14px 18px;border-top:1px solid #2e4658;background:#0e1c2b;display:flex;align-items:center;gap:13px;flex-wrap:wrap}.modal-bottom>div:first-child{flex:1}.modal-bottom b{display:block;color:#ead0a1;font-size:11px}.modal-bottom small{display:block;color:#94a9bb;margin-top:5px;font-size:11px}.demo-meter{width:120px;height:8px;overflow:hidden;background:#273f50;border-radius:9px}.demo-meter i{width:0;height:100%;display:block;background:#ebc787}@media(max-width:1060px){.modal-body{grid-template-columns:1fr 1fr}}@media(max-width:660px){.modal-body{grid-template-columns:1fr}.camera-view{max-height:260px}}
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: grid;
+  place-items: center;
+  background: #03101dcc;
+  backdrop-filter: blur(3px);
+}
+.modal-backdrop[hidden] { display: none; }
 
-.camera-empty[hidden]{display:none}
+.valve-scene {
+  position: relative;
+  width: min(100vw, calc(100dvh * 840 / 472));
+  aspect-ratio: 840 / 472;
+  container-type: inline-size;
+  pointer-events: none;
+  --u: calc(100cqw / 840);
+  --cream: #ffe7b4;
+  --mint: #8afad0;
+  --gold: #ffbd55;
+  --shadow: #041522;
+}
+.valve-scene > * {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  margin: 0;
+}
+.valve-scene h2, .valve-scene h3, .valve-scene button, .valve-step,
+#gesture-status, #gesture-readout, #camera-empty {
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--cream);
+  text-shadow: 0 .11em var(--shadow), .085em .085em var(--shadow);
+}
+.valve-art-frame, .valve-scanner, .valve-pipe, .valve-housing, .valve-wheel,
+.valve-arrow, .valve-step, .valve-step-link, #gesture-meter,
+#gesture-meter::after, .valve-scene button {
+  background: var(--skin) center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+}
+
+.valve-art-frame {
+  --x: 65; --y: 15; --w: 710; --h: 442;
+  --skin: url('./valve-gesture-ui-kit/png/modal-frame.png');
+  pointer-events: auto;
+}
+#modal-heading {
+  --x: 110; --y: 30; --w: 545; --h: 38;
+  display: grid;
+  align-items: center;
+  font-size: calc(29 * var(--u));
+}
+.valve-scene button {
+  --skin: url('./valve-gesture-ui-kit/png/button-idle.png');
+  pointer-events: auto;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+.valve-scene button:hover:not(:disabled) {
+  --skin: url('./valve-gesture-ui-kit/png/button-active.png');
+}
+.valve-scene button:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+.valve-scene button:disabled { cursor: default; }
+#close-modal {
+  --x: 674; --y: 33; --w: 63; --h: 29;
+  font-size: calc(19 * var(--u));
+}
+
+.valve-step {
+  --y: 80; --w: 132; --h: 33;
+  --skin: url('./valve-gesture-ui-kit/png/step-idle.png');
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: calc(7 * var(--u));
+  font-size: calc(20 * var(--u));
+  color: #afd2df;
+}
+.valve-step-grip { --x: 230; }
+.valve-step-turn { --x: 478; }
+.valve-scene[data-phase='grip'] .valve-step-grip,
+.valve-scene[data-phase='turn'] .valve-step-turn {
+  --skin: url('./valve-gesture-ui-kit/png/step-active.png');
+  color: #fff1bc;
+}
+.valve-step-link {
+  --x: 362; --y: 92; --w: 116; --h: 8;
+  --skin: url('./valve-gesture-ui-kit/png/connector-idle.png');
+}
+.valve-scene[data-phase='turn'] .valve-step-link,
+.valve-scene[data-phase='done'] .valve-step-link {
+  --skin: url('./valve-gesture-ui-kit/png/connector-completed.png');
+}
+.valve-scene[data-phase='turn'] .valve-step-grip,
+.valve-scene[data-phase='done'] .valve-step {
+  --skin: url('./valve-gesture-ui-kit/png/step-completed.png');
+  color: var(--mint);
+}
+.valve-scene[data-phase='turn'] .valve-step-grip::before,
+.valve-scene[data-phase='done'] .valve-step::before {
+  content: '';
+  width: calc(17 * var(--u));
+  height: calc(14 * var(--u));
+  background: url('./valve-gesture-ui-kit/png/icon-check.png') center / contain no-repeat;
+}
+.valve-divider {
+  --x: 356; --y: 123; --w: 2; --h: 282;
+  background: #081f30;
+  box-shadow: calc(1 * var(--u)) 0 #224557;
+}
+
+.valve-scanner {
+  --x: 94; --y: 132; --w: 255; --h: 263;
+  --skin: url('./valve-gesture-ui-kit/png/scanner-panel.png');
+  text-align: center;
+}
+.valve-scanner h3 {
+  position: absolute;
+  inset: 4% 0 auto;
+  margin: 0;
+  font-size: calc(17 * var(--u));
+  color: var(--mint);
+}
+#valve-video {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+#hand-overlay {
+  position: absolute;
+  inset: 16% 6% auto;
+  width: 88%;
+  height: 76%;
+  image-rendering: pixelated;
+}
+#camera-empty {
+  position: absolute;
+  inset: 49% 6% auto;
+  color: #a2c9d4;
+  font-size: calc(15 * var(--u));
+}
+.valve-scene[data-camera='active'][data-hand-visible] #camera-empty { display: none; }
+.valve-camera-controls {
+  position: absolute;
+  inset: auto 0 9%;
+  display: flex;
+  justify-content: center;
+}
+.valve-camera-controls button {
+  min-width: calc(112 * var(--u));
+  min-height: calc(23 * var(--u));
+  padding: .3em .85em;
+  font-size: calc(12 * var(--u));
+}
+.valve-camera-controls button[hidden],
+.valve-scene[data-camera='active'] #camera-start,
+.valve-scene:not([data-camera='active']) #camera-stop { display: none; }
+#camera-stop { --skin: url('./valve-gesture-ui-kit/png/button-completed.png'); }
+
+.valve-pipe {
+  --x: 358; --y: 205; --w: 398; --h: 72;
+  --skin: url('./valve-gesture-ui-kit/png/pipe-strip.png');
+}
+.valve-housing {
+  --x: 446; --y: 124; --w: 203; --h: 215;
+  --skin: url('./valve-gesture-ui-kit/png/valve-housing.png');
+}
+.valve-wheel {
+  --x: 471; --y: 159; --w: 153; --h: 153;
+  --skin: url('./valve-gesture-ui-kit/png/valve-wheel.png');
+  transform: rotate(var(--wheel-angle, 0deg));
+}
+.valve-arrow {
+  --w: 29; --h: 24;
+  visibility: hidden;
+}
+.valve-scene[data-phase='turn'] .valve-arrow { visibility: visible; }
+.valve-arrow-left {
+  --x: 423; --y: 148;
+  --skin: url('./valve-gesture-ui-kit/png/icon-arrow-left.png');
+}
+.valve-arrow-right {
+  --x: 642; --y: 287;
+  --skin: url('./valve-gesture-ui-kit/png/icon-arrow-right.png');
+}
+#gesture-meter {
+  --x: 399; --y: 341; --w: 299; --h: 24;
+  --skin: url('./valve-gesture-ui-kit/png/progress-track.png');
+}
+#gesture-meter::after {
+  --skin: url('./valve-gesture-ui-kit/png/progress-fill.png');
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: inset(0 calc(98% - var(--fill, 0%) * .97) 0 0);
+}
+#gesture-readout {
+  --x: 399; --y: 368; --w: 299; --h: 33;
+  text-align: center;
+  font-size: calc(30 * var(--u));
+}
+#gesture-status {
+  --x: 96; --y: 410; --w: 648; --h: 33;
+  display: grid;
+  place-items: center;
+  text-align: center;
+  font-size: calc(17 * var(--u));
+}
 
 .game-frame { container-type: inline-size; }
 .pipe-controls-hint {

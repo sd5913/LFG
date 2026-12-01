@@ -4,8 +4,10 @@ import { createFrameLocale } from '../../src/game-locale.js';
 import { GAME_CAMERA_EVENT, requestGameCamera, stopGameCamera } from '../../src/game-camera.js';
 import {DIR_OPPOSITE,TOTAL_LENGTH,HAZARDS,VALVES,routeAt,clamp,JUMP_DURATION,jumpHeight,hazardAt,movementForKey,keyDirection,clampAtLockedValve,steamState,resolveSteamMove,ratSpawnDelay,ratCanBite,CRAWL_STROKE_SECONDS,crawlRate,reachedPipeExit} from './route.js';
 import {ValveGestureSequence} from './gesture-valve.js';
+import {createValveView} from './valve-view.js';
 const $=id=>document.getElementById(id);
 const {t, setText} = createFrameLocale();
+const valveView=createValveView($('valve-scene'),setText);
 const canvas=$('game'),ctx=canvas.getContext('2d',{alpha:false});
 const WIDTH=1671,HEIGHT=941,PLAYER_SPEED=218,RAT_SPEED=248;
 const LANDING_INPUT_WINDOW=.16;
@@ -37,7 +39,6 @@ let foregroundLayer;
 const MP_VERSION='0.10.14';
 const MP_ROOT=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
 const HAND_MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
-const CONNS=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 function sound(freq=570,duration=.12,type='sine'){try{audio??=new (window.AudioContext||window.webkitAudioContext)();const a=audio;if(a.state==='suspended')a.resume().catch(()=>{});const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.0001,a.currentTime);const fx=Math.max(0,Math.min(100,Number(localStorage.getItem("museum-menu-effects")??65)));if(!fx)return;g.gain.exponentialRampToValueAtTime(.075*fx/100,a.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.01);}catch{}}
 function toast(zh,en){state.toast=[zh,en];state.toastUntil=gameNow()+2600;}
 function playerSegment(){return routeAt(state.s);}
@@ -123,23 +124,21 @@ function openNearbyValve(){
  const valve=VALVES.find(v=>!state.opened[v.id]&&Math.abs(state.s-v.at)<139);
  if(!valve){toast('附近没有需要开启的阀门。', 'There is no locked valve nearby.');return;}
  state.modalValve=valve;state.simHeld=false;state.keydownSimAt=null;state.jumpQueued=false;state.handSeq.reset();
- setText('modal-heading', `${valve.name} · 手势开闸`, `${valve.nameEn} · Gesture unlock`);$('gesture-meter').style.width='0%';$('demo-meter-fill').style.width='0%';
- setText('gesture-step', '01 · 握住手柄', '01 · GRIP THE HANDLE');$('gesture-picture').textContent='✊';setText('gesture-name', '第一步：握拳', 'Step 1: Make a fist');setText('gesture-instruction', '对着摄像头握拳约半秒，模拟抓住阀门手柄。', 'Hold a fist for about half a second to grip the handle.');
+ valveView.reset();
  $('valve-modal').hidden=false;keys.clear();sound(390,.13);
  showValveCameraHint();
  if(sharedCameraStream)startHandCamera();
 }
 function showValveCameraHint(){
- if(EMBEDDED)setText('gesture-status','摄像头不可用，可按住 Enter 模拟开阀。','Camera unavailable. Hold Enter to simulate opening the valve.');
- else setText('gesture-status','等待真实摄像头，或按住 Enter 测试开闸逻辑。','Use the camera or hold Enter to simulate opening the valve.');
+ setText('gesture-status','开启摄像头，或长按 ENTER 模拟开阀','ENABLE CAMERA OR HOLD ENTER TO OPEN THE VALVE');
 }
 function stopHandCamera(){
  ++state.cameraAttempt;state.handCameraActive=false;
  if(state.ownsStream)stopGameCamera(state.stream);
  state.stream=null;state.ownsStream=false;
  const v=$('valve-video');v.pause();v.srcObject=null;
- $('hand-overlay').getContext('2d').clearRect(0,0,640,480);
- $('camera-empty').hidden=false;$('camera-start').disabled=false;$('camera-stop').disabled=true;setText('gesture-tag', '等待手势', 'NO HAND INPUT');
+ valveView.setCamera('off');
+ $('camera-start').disabled=false;$('camera-stop').disabled=true;
 }
 function closeValve(){const had=state.modalValve;state.modalValve=null;state.simHeld=false;state.keydownSimAt=null;$('valve-modal').hidden=true;stopHandCamera();if(had&&!state.opened[had.id])toast('阀门尚未开启，可以随时再试。', 'The valve is still locked. You can try again.');}
 function finishValve(mode){
@@ -295,11 +294,11 @@ function drawPlayer(){
  ctx.restore();
 }
 function frame(){const now=gameNow();if(isGamePaused()){requestAnimationFrame(frame);return;}const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
-function updateSimHold(now){if(state.simHeld){const pct=clamp((now-state.keydownSimAt)/1200,0,1);$('demo-meter-fill').style.width=(pct*100)+'%';if(pct>=1){state.simHeld=false;finishValve('keyboard-simulation');}}else $('demo-meter-fill').style.width='0%';}
+function updateSimHold(now){if(state.simHeld){const pct=clamp((now-state.keydownSimAt)/1200,0,1);valveView.renderSimulation(pct);if(pct>=1){state.simHeld=false;finishValve('keyboard-simulation');}}else valveView.renderSimulation(0);}
 async function startHandCamera(){
  if(!state.modalValve||$('camera-start').disabled||(EMBEDDED&&!sharedCameraStream))return;
  const attempt=++state.cameraAttempt,sharedStream=sharedCameraStream;
- $('camera-start').disabled=true;setText('gesture-status','正在启动手势识别…','Starting hand tracking…');
+ $('camera-start').disabled=true;valveView.setCamera('loading');setText('gesture-status','正在启动手势识别…','Starting hand tracking…');
  try{
   const stream=sharedStream??await requestGameCamera();
   if(attempt!==state.cameraAttempt){if(!sharedStream)stopGameCamera(stream);return;}
@@ -316,14 +315,15 @@ async function startHandCamera(){
    state.handModel=model;
   }
   if(attempt!==state.cameraAttempt)return;
-  state.handCameraActive=true;state.handSeq.reset();state.lastVideoTime=-1;state.lastHandAt=0;$('camera-empty').hidden=true;$('camera-start').disabled=true;$('camera-stop').disabled=false;setText('gesture-tag', '● 实时手势识别', '● REAL CAMERA TRACKING');setText('gesture-status', '请先握拳稳定约半秒，再保持握拳向任意一侧慢慢倾斜约 38°。', 'Hold a fist for half a second, then slowly tilt it about 38° to either side.');
+  state.handCameraActive=true;state.handSeq.reset();state.lastVideoTime=-1;state.lastHandAt=0;$('camera-start').disabled=true;$('camera-stop').disabled=false;
+  valveView.setCamera('active');
+  setText('gesture-status','将手放入识别框，握拳保持 0.55 秒','KEEP YOUR HAND IN VIEW AND HOLD A FIST FOR 0.55 S');
  }catch{
   if(attempt!==state.cameraAttempt)return;
   stopHandCamera();
   setText('gesture-status','手势识别启动失败，可以按住 Enter 模拟开阀。','Could not start hand tracking. Hold Enter to simulate opening the valve.');
  }
 }
-function drawHand(points){const cv=$('hand-overlay'),c=cv.getContext('2d');c.clearRect(0,0,cv.width,cv.height);if(!points)return;c.strokeStyle='#93ffde';c.lineWidth=3;c.beginPath();for(const [a,b] of CONNS){c.moveTo(points[a].x*cv.width,points[a].y*cv.height);c.lineTo(points[b].x*cv.width,points[b].y*cv.height);}c.stroke();points.forEach(p=>{c.fillStyle='#ffe2a3';c.beginPath();c.arc(p.x*cv.width,p.y*cv.height,4,0,Math.PI*2);c.fill();});}
 function updateCamera(now){
  if(!state.handCameraActive||!state.modalValve||!state.handModel)return;
  const video=$('valve-video');
@@ -334,32 +334,15 @@ function updateCamera(now){
  try{
   const result=state.handModel.detectForVideo(video,now);
   const points=result.landmarks?.[0]??null;
-  drawHand(points);
   const gesture=state.handSeq.update(points,now);
-  if(gesture.phase==='grip'){
-   setText('gesture-step','01 / 握住阀门','01 / Grip the valve');
-   $('gesture-picture').textContent='✊';
-   setText('gesture-name','持续握拳','Hold a fist');
-   setText('gesture-instruction','让手完整入镜，握拳约 0.55 秒。','Keep your whole hand in view and hold a fist for about 0.55 seconds.');
-   $('gesture-meter').style.width=`${gesture.gripProgress*48}%`;
-   const progress=Math.round(gesture.gripProgress*100);
-   if(gesture.fist) setText('gesture-status',`正在抓紧阀门… ${progress}%`,`Gripping… ${progress}%`);
-   else setText('gesture-status','握拳，至少弯曲三根手指','Make a fist with at least three fingers bent');
-  }else{
-   setText('gesture-step','02 / 旋转阀门','02 / Turn the valve');
-   $('gesture-picture').textContent='↻';
-   setText('gesture-name','保持握拳，缓慢侧倾','Hold a fist and tilt slowly');
-   setText('gesture-instruction','保持拳头朝向摄像头，向左或右倾斜约 38°。','Keep your fist facing the camera and tilt it about 38° left or right.');
-   $('gesture-meter').style.width=`${48+gesture.turnProgress*52}%`;
-   setText('gesture-status',`已旋转 ${gesture.angle}° / 38°`,`Turned ${gesture.angle}° / 38°`);
-  }
+  valveView.renderGesture(gesture,points,video,state.handSeq.base);
   if(gesture.done)finishValve('camera');
  }catch(error){
   setText('gesture-status','手势识别暂时中断','Hand tracking interrupted');
   console.error(error);
  }
 }
-$('camera-start').addEventListener('click',startHandCamera);$('camera-stop').addEventListener('click',stopHandCamera);$('close-modal').addEventListener('click',closeValve);$('cancel-valve').addEventListener('click',closeValve);$('reload-room').addEventListener('click',()=>window.location.reload());$('retry-pipe').addEventListener('click',restart);$('valve-modal').addEventListener('pointerdown',e=>{if(e.target===$('valve-modal'))closeValve();});$('camera-stop').disabled=true;
+$('camera-start').addEventListener('click',startHandCamera);$('camera-stop').addEventListener('click',()=>{stopHandCamera();showValveCameraHint();});$('close-modal').addEventListener('click',closeValve);$('reload-room').addEventListener('click',()=>window.location.reload());$('retry-pipe').addEventListener('click',restart);$('valve-modal').addEventListener('pointerdown',e=>{if(e.target===$('valve-modal'))closeValve();});$('camera-stop').disabled=true;
 if(EMBEDDED){
  document.documentElement.classList.add('pipe-in-game');
  $('camera-start').hidden=true;$('camera-stop').hidden=true;

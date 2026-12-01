@@ -16,11 +16,34 @@
 </div>
 </div>
 <div class="result" id="load-error" role="alert" hidden><div class="result-card"><h2 data-en="Could not load the pipe room">管道场景加载失败</h2><p id="load-error-detail"></p><button id="reload-room" class="btn primary" data-en="Reload">重新加载</button></div></div>
-<div class="modal-backdrop" id="valve-modal" hidden><section class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-heading">
-<div class="modal-header"><div><small data-en="SECURITY MECHANISM / INTERACTIVE VALVE">安防机关 / 分流阀</small><h2 id="modal-heading" data-en="Diversion valve · Gesture unlock">分流阀门 · 手势开闸</h2></div><button id="close-modal" class="x-btn" aria-label="关闭" data-en-aria-label="Close">×</button></div>
-<div class="modal-body"><div class="camera-view"><video id="valve-video" autoplay playsinline muted></video><canvas id="hand-overlay" width="640" height="480"></canvas><div class="camera-empty" id="camera-empty">◉<strong data-en="HAND CAMERA OFFLINE">摄像头未开启</strong><span data-en="Use the camera for gesture detection, or use the keyboard simulation.">先用摄像头识别真实手势，或者使用下方明确标记的键盘测试方式</span></div><span class="camera-tag" id="gesture-tag" data-en="NO HAND INPUT">等待手势</span></div>
-<div class="valve-how"><p class="modal-step" id="gesture-step" data-en="01 · GRIP THE HANDLE">01 · 握住手柄</p><div class="gesture-picture"><div class="hand-emoji" id="gesture-picture">✊</div><div><b id="gesture-name" data-en="Step 1: Make a fist">第一步：握拳</b><span id="gesture-instruction" data-en="Hold a fist for about half a second to grip the valve handle.">对着摄像头握拳并保持约半秒，模拟抓住阀门手柄。</span></div></div><div class="gesture-track"><span id="gesture-meter"></span></div><p id="gesture-status" class="gesture-status" data-en="Waiting to start…">等待开始…</p><button id="camera-start" class="btn primary" data-en="◉ Enable gesture detection">◉ 开启真实手势识别</button><button id="camera-stop" class="btn outline" data-en="Stop camera">停止摄像头</button></div></div>
-<div class="modal-bottom"><div><b data-en="Keyboard simulation">键盘测试</b><small data-en="Hold Enter for 1.2 seconds to simulate opening the valve.">按住 Enter 1.2 秒模拟开启阀门。</small></div><div class="demo-meter"><i id="demo-meter-fill"></i></div><button class="btn outline" id="cancel-valve" data-en="Back to the tunnels">返回关卡</button></div>
-</section></div>
+<div class="modal-backdrop" id="valve-modal" hidden>
+  <section class="valve-scene" id="valve-scene" role="dialog" aria-modal="true" aria-labelledby="modal-heading" aria-describedby="gesture-status" data-phase="grip" data-camera="off">
+    <div class="valve-art-frame" aria-hidden="true"></div>
+    <h2 id="modal-heading" data-en="VENTILATION VALVE">通风管道阀门</h2>
+    <button id="close-modal" type="button" aria-label="关闭阀门界面" data-en-aria-label="Close valve interface">ESC</button>
+    <div class="valve-step valve-step-grip"><span data-en="GRIP">握住阀门</span></div>
+    <div class="valve-step-link" aria-hidden="true"></div>
+    <div class="valve-step valve-step-turn"><span data-en="TURN">旋转阀门</span></div>
+    <div class="valve-divider" aria-hidden="true"></div>
+    <div class="valve-scanner">
+      <h3 data-en="HAND TRACKING">手势识别</h3>
+      <video id="valve-video" autoplay playsinline muted aria-hidden="true"></video>
+      <canvas id="hand-overlay" width="232" height="198" aria-hidden="true"></canvas>
+      <span id="camera-empty" data-en="CAMERA OFF">摄像头未开启</span>
+      <div class="valve-camera-controls">
+        <button id="camera-start" type="button" data-en="Enable camera">开启摄像头</button>
+        <button id="camera-stop" type="button" data-en="Stop camera">关闭摄像头</button>
+      </div>
+    </div>
+    <div class="valve-pipe" aria-hidden="true"></div>
+    <div class="valve-housing" aria-hidden="true"></div>
+    <div class="valve-wheel" aria-hidden="true"></div>
+    <div class="valve-arrow valve-arrow-left" aria-hidden="true"></div>
+    <div class="valve-arrow valve-arrow-right" aria-hidden="true"></div>
+    <div id="gesture-meter" role="progressbar" aria-label="开阀进度" data-en-aria-label="Valve progress" aria-valuenow="0"></div>
+    <div id="gesture-readout">0%</div>
+    <p id="gesture-status" role="status"></p>
+  </section>
+</div>
 <script type="module" src="src/game.js"></script>
 </body></html>
