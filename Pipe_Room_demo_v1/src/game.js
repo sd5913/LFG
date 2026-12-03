@@ -126,8 +126,15 @@ function takeDamage(source){
 function finishCaught(){
  stopSfxLoop('valveTurn');
  state.running=false;keys.clear();sound(120,.26,'sawtooth');
- $('pipe-caught').hidden=false;
- $('retry-pipe').focus();
+ if(EMBEDDED){
+  window.parent.postMessage({type:'lfg:pipe-room-caught',reason:state.hurtBy || 'gap'},window.location.origin);
+ }else{
+  const reason=state.hurtBy || 'gap';
+  const messages={rat:['被老鼠咬伤后，你的尖叫引来了保安！','Your scream after the rat bite alerted the guards!'],steam:['被蒸汽烫伤后，你的尖叫引来了保安！','Your scream after the steam burn alerted the guards!'],gap:['被蒸汽烫伤后，你的尖叫引来了保安！','Your scream after the steam burn alerted the guards!']};
+  setText('pipe-failure-reason',...messages[reason]);
+  $('pipe-caught').hidden=false;
+  $('retry-pipe').focus();
+ }
 }
 function openNearbyValve(){
  if(state.modalValve||!state.running||state.hurtTimer>0)return;
@@ -195,8 +202,8 @@ function updateGame(dt,now){
   updateRats(dt);
   state.hurtTimer=Math.max(0,state.hurtTimer-dt);
   if(state.hurtTimer===0){
-   state.hurtBy=null;
    if(state.guardAlert>=MAX_ALERT)finishCaught();
+   state.hurtBy=null;
   }
   return;
  }
@@ -321,7 +328,7 @@ function drawPlayer(){
  ctx.drawImage(im,...bounds,x-width/2,y-spriteHeight/2+bob,width,spriteHeight);
  ctx.restore();
 }
-function frame(){const now=gameNow();if(isGamePaused()){requestAnimationFrame(frame);return;}const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
+function frame(){const now=gameNow();if(isGamePaused()){drawWorld(now);requestAnimationFrame(frame);return;}const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
 function updateSimHold(now){if(state.simHeld){const pct=clamp((now-state.keydownSimAt)/1200,0,1);valveView.renderSimulation(pct);if(pct>=1){state.simHeld=false;finishValve('keyboard-simulation');}}else valveView.renderSimulation(0);}
 async function startHandCamera(){
  if(!state.modalValve||$('camera-start').disabled||(EMBEDDED&&!sharedCameraStream))return;
@@ -374,7 +381,7 @@ function updateCamera(now){
   console.error(error);
  }
 }
-$('camera-start').addEventListener('click',startHandCamera);$('camera-stop').addEventListener('click',()=>{stopHandCamera();showValveCameraHint();});$('close-modal').addEventListener('click',closeValve);$('reload-room').addEventListener('click',()=>window.location.reload());$('retry-pipe').addEventListener('click',restart);$('valve-modal').addEventListener('pointerdown',e=>{if(e.target===$('valve-modal'))closeValve();});$('camera-stop').disabled=true;
+$('camera-start').addEventListener('click',startHandCamera);$('camera-stop').addEventListener('click',()=>{stopHandCamera();showValveCameraHint();});$('close-modal').addEventListener('click',closeValve);$('reload-room').addEventListener('click',()=>window.location.reload());$('retry-pipe').addEventListener('click',restart);$('pipe-home').addEventListener('click',()=>window.location.assign(new URL('../',window.location.href)));$('valve-modal').addEventListener('pointerdown',e=>{if(e.target===$('valve-modal'))closeValve();});$('camera-stop').disabled=true;
 if(EMBEDDED){
  document.documentElement.classList.add('pipe-in-game');
  $('camera-start').hidden=true;$('camera-stop').hidden=true;

@@ -8,10 +8,12 @@
 <p class="pipe-controls-hint"><span><kbd>WASD / ↑↓←→</kbd> <span data-en="Move and climb">移动和爬梯</span></span><span><kbd>Space</kbd> <span data-en="Jump or dodge">跳跃或闪避</span></span><span><kbd>E</kbd> <span data-en="Open valve">打开阀门</span></span></p>
 <div class="mobile-control" aria-label="屏幕操作按钮" data-en-aria-label="On-screen controls"><button data-key="ArrowLeft" aria-label="向左" data-en-aria-label="Left">←</button><button data-key="ArrowUp" aria-label="向上" data-en-aria-label="Up">↑</button><button data-key="ArrowDown" aria-label="向下" data-en-aria-label="Down">↓</button><button data-key="ArrowRight" aria-label="向右" data-en-aria-label="Right">→</button><button data-key="Space" data-en="Jump">跳跃</button><button data-key="KeyE" data-en="Valve">阀门</button></div>
 <div class="result" id="pipe-caught" role="alert" hidden>
-  <section class="result-card">
-    <h2 data-en="You were caught">小偷被抓到了</h2>
-    <p data-en="Alert 100%">警戒 100%</p>
-    <button id="retry-pipe" class="btn primary" data-en="Restart">重新开始</button>
+  <section class="pipe-game-over">
+    <span data-en="GAME OVER">游戏结束</span>
+    <strong data-en="You were caught">你被捕了</strong>
+    <p id="pipe-failure-reason"></p>
+    <div><button id="retry-pipe" data-en="Restart">重新开始</button>
+    <button id="pipe-home" data-en="Main menu">返回主菜单</button></div>
   </section>
 </div>
 </div>

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { isGamePaused } from '../game-pause.js';
 import {playSfx} from '../audio-manager.js';
 import { BACKGROUND, DISPLAY_CASES, EXHIBIT_HIGHLIGHT_ART, GAME, GUARD, GUARD_ART, GALLERY_GUARDS, HUD_HEIGHT, OBSTACLES, PLAYER, PLAYER_ART, PLAYER_JUMP_ART, PLANTS, PLANT_FOREGROUND, ROOM_SCALE, SCENERY, SCULPTURE_ART, TREASURE_DISPLAY, WALKABLE, roomPoint } from './config.js';
 import { galleryAlertRate } from './gallery-guards.js';
@@ -496,7 +497,7 @@ export default class Room1 extends Phaser.Scene {
   }
 
   update(time, delta) {
-    if (!this.player || this.gameOver || this.enteringGallery) return;
+    if (isGamePaused() || !this.player || this.gameOver || this.enteringGallery) return;
     const input = movementIntent(this.pressed, this.pressOrder, PLAYER.speed, this.facing);
     const physical = this._lastPhysicalX !== null &&
       Math.hypot(this.player.x - this._lastPhysicalX, this.player.y - this._lastPhysicalY) > .12;

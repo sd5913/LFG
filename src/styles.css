@@ -397,3 +397,13 @@ button { font: inherit; }
 .escape-heart img {inset:auto;width:131.2%;height:auto;left:-15.6%;top:-28.43%;max-width:none;object-fit:initial}
 .escape-guard.guard-jump {--guard-height:calc(var(--thief-height) * 1.018);--ground-offset:calc(var(--guard-height) * 110 / 1170);transform:translateX(-51.9%)}
 .escape-guard.guard-crouch {--guard-height:calc(var(--thief-height) * .56);--ground-offset:calc(var(--guard-height) * 95 / 887)}
+
+.game-over-panel .game-over-reason { margin: .4em 1em 0; max-width: 85%; color: #ffe0ad; font-size: clamp(12px, 1.45cqw, 23px); line-height: 1.5; }
+.game-over-panel .game-over-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: .8em; }
+.game-over-panel.game-over-full { inset: 0; z-index: 30000; }
+
+.stage-briefing-backdrop { position: fixed; inset: 0; z-index: 50000; display: grid; place-items: center; background: rgba(0, 0, 0, .5); padding: 3vh 3vw; }
+.stage-briefing-card { position: relative; width: min(92vw, 1600px, 160vh); line-height: 0; transform: scale(.8); }
+.stage-briefing-card img { display: block; width: 100%; height: auto; max-height: 88vh; object-fit: contain; image-rendering: pixelated; }
+.stage-briefing-close { position: absolute; right: 3%; top: 4%; z-index: 1; border: 2px solid #f2c764; background: #10223f; color: #ffe29a; padding: .55em .9em; font-size: clamp(12px, 1.3vw, 22px); line-height: 1.2; cursor: pointer; }
+.stage-briefing-close:hover, .stage-briefing-close:focus-visible { background: #24466a; outline: 2px solid #ffe29a; outline-offset: 2px; }

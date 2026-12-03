@@ -3,6 +3,7 @@ import {playSfx,duckBgm,stopBgm} from './audio-manager.js';
 import { publicAsset } from './public-asset.js';
 import { useFrameCamera, useGameCamera } from './use-game-camera.js';
 import { Cutscene } from './cutscene.jsx';
+import { GameOverPanel } from './game-over-panel.jsx';
 import { useFrameLanguage, useGameText } from './use-game-language.js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { KEY_DIRECTIONS, movementIntent } from './game/movement.js';
@@ -155,6 +156,7 @@ function buildView(route, runtime, now = gameNow()) {
     elapsed: runtime.elapsed,
     alertLevel: runtime.alertLevel,
     health: runtime.health,
+    failureReason: runtime.failureReason,
     guardPose: streetGuardPose(route, runtime.guard.x),
     lastChallengeOutcome: runtime.lastChallengeOutcome,
     guardX: runtime.guard.x,
@@ -481,9 +483,7 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
         <span>{view.resumeCount}</span>
       </div>}
 
-      {view.phase === 'arrested' && failureVisible && <section className="escape-result failure" role="alert">
-        <span>{t('游戏结束', 'GAME OVER')}</span><strong>{t('生命值耗尽', 'No hearts remaining')}</strong><p>{t('这条夜路会重新生成。', 'A new route will be generated.')}</p><button type="button" onClick={restart}>{t('重新逃脱', 'Try again')}</button>
-      </section>}
+      {view.phase === 'arrested' && failureVisible && <GameOverPanel reason={view.failureReason} onRestart={restart} onHome={onExit} fullScreen />}
       {view.phase === 'complete' && <section className="escape-result success" role="alert">
         <span>{t('任务完成', 'MISSION COMPLETE')}</span>
         <strong>{t('成功逃离博物馆', 'You escaped the museum')}</strong>
