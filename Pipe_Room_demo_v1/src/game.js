@@ -11,6 +11,7 @@ const {t, setText} = createFrameLocale();
 const valveView=createValveView($('valve-scene'),setText);
 const canvas=$('game'),ctx=canvas.getContext('2d',{alpha:false});
 const WIDTH=1671,HEIGHT=941,PLAYER_SPEED=218,RAT_SPEED=248;
+const ROOM_BACKGROUND='background/room_01_background_no_gameplay_components.webp';
 const LANDING_INPUT_WINDOW=.16;
 const DAMAGE_ALERT=30,MAX_ALERT=100,HURT_SECONDS=2;
 const EMBEDDED=window.parent!==window;
@@ -49,12 +50,12 @@ function playerSegment(){return routeAt(state.s);}
 async function preload(){
  try{
   const res=await fetch('assets/manifest.json');if(!res.ok)throw new Error('Could not read manifest.json');manifest=await res.json();
-  const names=['background/room_01_background_no_gameplay_components.png',...manifest.sprites.map(s=>s.file),
+  const names=[ROOM_BACKGROUND,...manifest.sprites.map(s=>s.file),
    ...Object.keys(PLAYER_ART).map(n=>'thief/'+n+'.png'),
    ...['down','left','right','up'].map(n=>'rats/'+n+'.png'),
    'overlays/pipe_repairs_ladders.png','overlays/pipe_foreground_braces.png'];
   await Promise.all([...new Set(names)].map(name=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images.set(name,img);resolve();};img.onerror=()=>reject(Error('Could not load '+name));img.src='assets/'+name;})));
-  const background=images.get('background/room_01_background_no_gameplay_components.png');
+  const background=images.get(ROOM_BACKGROUND);
   worldCtx.drawImage(background,0,0,WIDTH,HEIGHT);
   for(const sprite of manifest.sprites){const img=images.get(sprite.file);if(img)worldCtx.drawImage(img,sprite.original_x,sprite.original_y,sprite.width,sprite.height);}
   worldCtx.drawImage(images.get('overlays/pipe_repairs_ladders.png'),0,0,WIDTH,HEIGHT);

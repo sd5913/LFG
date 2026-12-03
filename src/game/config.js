@@ -4,7 +4,7 @@ export const GAME = Object.freeze({ width: 1600, height: 900 });
 // rectangle below it is used. All map coordinates below refer to that source.
 export const BACKGROUND = Object.freeze({
   width: 1670, height: 941, roomTop: 90,
-  url: 'assets/room/back.png',
+  url: 'assets/room/back.webp',
 });
 export const ROOM_SCALE = GAME.width / BACKGROUND.width;
 export const HUD_HEIGHT = GAME.height - (BACKGROUND.height - BACKGROUND.roomTop) * ROOM_SCALE;

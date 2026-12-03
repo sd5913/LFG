@@ -1,8 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { publicAsset } from './public-asset.js';
 import { useGameText } from './use-game-language.js';
 import { gameTimeout } from './game-pause.js';
-import { createOpeningAudio, playSound } from './opening-cutscene.jsx';
+import { createOpeningAudio, openingDialogueArt, playSound } from './opening-cutscene.jsx';
 
 const INTRO = {
   pipe: {
@@ -75,7 +74,7 @@ export function StageIntroduction({ stage, onComplete }) {
   return <div className="stage-intro-overlay" data-stage-intro={stage} aria-label={t('关卡引入', 'Stage introduction')}>
     <div className="opening-stage stage-intro-layer">
       <div className="opening-dialogue">
-        <img src={publicAsset('intro/dialogue.png')} alt="" draggable="false"/>
+        <img src={openingDialogueArt} alt="" draggable="false"/>
         <div className="opening-text"><strong>{t('小偷：', 'Thief: ')}</strong>{chars.slice(0, count).join('')}</div>
       </div>
       <button className="opening-skip stage-intro-skip" type="button" tabIndex={-1} onPointerDown={event => event.preventDefault()} onClick={() => {

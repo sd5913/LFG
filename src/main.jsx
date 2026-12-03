@@ -17,7 +17,7 @@ import { GameCamera, useCameraSession, useFrameCamera, useGameCamera } from './u
 import { GameLanguage, useFrameLanguage, useGameText } from './use-game-language.js';
 import './styles.css';
 import { MainMenu, remember } from './main-menu.jsx';
-import { OpeningCutscene, preloadOpening, createOpeningAudio } from './opening-cutscene.jsx';
+import { OpeningCutscene, createOpeningAudio } from './opening-cutscene.jsx';
 import { StageIntroduction } from './stage-introduction.jsx';
 import { isGamePaused, setGamePaused, useGamePaused } from './game-pause.js';
 import { PauseMenu } from './pause-menu.jsx';
@@ -204,7 +204,6 @@ function App() {
   }, [menuOpen, opening, pause, resume]);
   useEffect(() => { if (!menuOpen) enableCamera(); }, []);
   const openingAudio = useRef(null);
-  useEffect(() => { if (menuOpen) preloadOpening(); }, [menuOpen]);
   const finishOpening = useCallback(() => {
     setOpening(false);
     setMenuOpen(false);

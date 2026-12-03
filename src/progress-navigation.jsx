@@ -9,16 +9,16 @@ const ROUTE_WIDTH = 28.85;
 const NODE_SPACING = (12.6 / ROUTE_WIDTH) * 100;
 const positions = [50 - NODE_SPACING, 50, 50 + NODE_SPACING];
 const nodes = [
-  { name: ['管道', 'Pipe'], file: 'progress_pipe.png' },
-  { name: ['展厅', 'Room'], file: 'progress_room.png' },
-  { name: ['宝箱', 'Treasure'], file: 'progress_treasure.png' },
+  { name: ['管道', 'Pipe'], file: 'progress_pipe.webp' },
+  { name: ['展厅', 'Room'], file: 'progress_room.webp' },
+  { name: ['宝箱', 'Treasure'], file: 'progress_treasure.webp' },
 ];
 // Artwork bounds within the supplied PNGs (ignoring near-transparent outer pixels).
 const artBounds = {
-  'progress_pipe.png': [1536, 1024, 184, 207, 1168, 635],
-  'progress_room.png': [1254, 1254, 197, 253, 860, 725],
-  'progress_treasure.png': [1254, 1254, 227, 352, 799, 614],
-  'progress_thief.png': [1254, 1254, 314, 287, 626, 763],
+  'progress_pipe.webp': [1536, 1024, 184, 207, 1168, 635],
+  'progress_room.webp': [1254, 1254, 197, 253, 860, 725],
+  'progress_treasure.webp': [1254, 1254, 227, 352, 799, 614],
+  'progress_thief.webp': [1254, 1254, 314, 287, 626, 763],
 };
 const RouteTransition = createContext(null);
 
@@ -103,7 +103,7 @@ export function ProgressNavigation() {
       </button>
     ))}
     <div ref={markerRef} className="gameplay-player-marker" style={{ left: `${end}%` }}>
-      <RouteArt className="gameplay-progress-art progress-art-thief" file="progress_thief.png" alt={t('小偷当前位置', 'Thief’s current stage')} />
+      <RouteArt className="gameplay-progress-art progress-art-thief" file="progress_thief.webp" alt={t('小偷当前位置', 'Thief’s current stage')} />
     </div>
   </div>;
 }

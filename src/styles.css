@@ -167,7 +167,7 @@ button { font: inherit; }
 .escape-app { display: grid; min-height: 100vh; place-items: center; padding: clamp(10px, 2vw, 30px); overflow: hidden; background: radial-gradient(circle at 50% 5%, #123852, #071827 52%, #020911); color: #d9ecf1; }
 .escape-stage { --escape-hud-height: 12.8%; --road-top: 71.5%; --thief-height: 15%; position: relative; width: min(100%, 1600px); overflow: hidden; aspect-ratio: 16 / 9; isolation: isolate; background: #071a29; box-shadow: 0 24px 80px #000b; image-rendering: pixelated; }
 .escape-stage img { position: absolute; display: block; max-width: none; image-rendering: pixelated; user-select: none; }
-.escape-background { position: absolute; z-index: 0; inset: 0; background-color: #0a263a; background-image: url('/street-escape/street-night-loop-dark.png'); background-repeat: repeat-x; background-size: auto 100%; image-rendering: pixelated; }
+.escape-background { position: absolute; z-index: 0; inset: 0; background-color: #0a263a; background-image: url('/street-escape/street-night-loop-dark.webp'); background-repeat: repeat-x; background-size: auto 100%; image-rendering: pixelated; }
 .escape-night-wash { position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #00111c52, transparent 35%, #03131e33 70%, #00111c66), linear-gradient(180deg, #02101f40, transparent 47%, #0209126b); pointer-events: none; }
 .escape-road { position: absolute; z-index: 2; inset: var(--road-top) 0 auto; background: url('/street-escape/road-stone-tile.png') repeat-x left top; filter: brightness(1.16) contrast(1.04); image-rendering: pixelated; }
 .escape-start, .escape-obstacle, .escape-van, .escape-guard { bottom: calc(100% - var(--road-top) - var(--ground-offset)); }

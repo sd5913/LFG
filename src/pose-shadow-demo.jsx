@@ -348,7 +348,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
   return (
     <main className="stealth-shell">
       <section className="stealth-game" aria-label={t('博物馆姿势扫描挑战', 'Museum pose scan challenge')}>
-        <img className="museum-backplate" src={asset('museum_scene_backplate.png')} alt="" />
+        <img className="museum-backplate" src={asset('museum_scene_backplate.webp')} alt="" />
         <div className="scene-dim" />
 
         <GameplayHud alertLevel={alertLevel} />

@@ -5,14 +5,18 @@ import { readPreference } from './main-menu.jsx';
 import './opening-cutscene.css';
 import { gameTimeout } from './game-pause.js';
 
-const images = ['news', 'poster', 'vent', 'dialogue'].map(name => publicAsset('intro/' + name + '.png'));
+const images = ['news', 'poster', 'vent'].map(name => publicAsset(`intro/${name}.webp`));
+export const openingDialogueArt = publicAsset('intro/dialogue.webp');
+const imageLoads = new Map();
 
-export function preloadOpening() {
-  return Promise.all(images.map(src => {
+function loadOpeningImage(src, priority = 'auto') {
+  if (!imageLoads.has(src)) {
     const image = new Image();
+    image.fetchPriority = priority;
     image.src = src;
-    return image.decode().catch(() => {});
-  }));
+    imageLoads.set(src, image.decode().catch(() => { imageLoads.delete(src); }));
+  }
+  return imageLoads.get(src);
 }
 
 export function createOpeningAudio() {
@@ -35,7 +39,7 @@ export function playSound(context, metal = false) {
   note.type = metal ? 'triangle' : 'square';
   note.frequency.setValueAtTime(metal ? 980 : 1050 + Math.random() * 250, now);
   note.frequency.exponentialRampToValueAtTime(metal ? 410 : 450, now + duration);
-  gain.gain.setValueAtTime((metal ? 0.045 : 0.02) * volume, now);
+  gain.gain.setValueAtTime((metal ? 0.045 : 0.0405) * volume, now);
   gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
   note.connect(gain).connect(context.destination);
   note.start(now);
@@ -74,7 +78,11 @@ export function OpeningCutscene({ audio, onComplete }) {
 
   useEffect(() => {
     let active = true;
-    preloadOpening().then(() => { if (active) setReady(true); });
+    Promise.all([loadOpeningImage(images[0]), loadOpeningImage(openingDialogueArt)]).then(() => {
+      if (!active) return;
+      setReady(true);
+      for (const src of images.slice(1)) void loadOpeningImage(src, 'low');
+    });
     return () => { active = false; audio?.close().catch(() => {}); };
   }, [audio]);
 
@@ -101,13 +109,17 @@ export function OpeningCutscene({ audio, onComplete }) {
 
   useEffect(() => {
     if (!fading) return;
+    let active = true;
     const timer = gameTimeout(() => {
-      setScene(previous => previous + 1);
-      setCount(0);
-      setFading(false);
+      loadOpeningImage(images[scene + 1]).then(() => {
+        if (!active) return;
+        setScene(scene + 1);
+        setCount(0);
+        setFading(false);
+      });
     }, 280);
-    return () => clearTimeout(timer);
-  }, [fading]);
+    return () => { active = false; clearTimeout(timer); };
+  }, [fading, scene]);
 
   const advance = useCallback(() => {
     if (!ready || fading || finished.current || scene === 2) return;
@@ -132,7 +144,7 @@ export function OpeningCutscene({ audio, onComplete }) {
           <img className="opening-art" src={images[scene]} alt="" draggable="false"/>
           {scene === 0 && <div className="opening-tv-flicker"/>}
           {line && <div className="opening-dialogue">
-            <img src={images[3]} alt="" draggable="false"/>
+            <img src={openingDialogueArt} alt="" draggable="false"/>
             <div className="opening-text"><strong>{line[0]}</strong>{chars.slice(0,count).join('')}</div>
           </div>}
         </div>}
