@@ -5,14 +5,16 @@ import { useFrameCamera, useGameCamera } from './use-game-camera.js';
 import { Cutscene } from './cutscene.jsx';
 import { useFrameLanguage, useGameText } from './use-game-language.js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { createStreetRoute, fallsIntoStreetGap, MODULE_TYPES, ROAD_GAP_ART_WIDTH, ROAD_GAP_LEFT_LIP, ROAD_GAP_RIGHT_LIP, SHORT_BARRICADE_ART_WIDTH, STREET_PLAYER_SPAWN, STREET_SPEED } from './street-route.js';
+import { KEY_DIRECTIONS, movementIntent } from './game/movement.js';
+import { createStreetRoute, fallsIntoStreetGap, firstStreetObstaclesByType, MODULE_TYPES, ROAD_GAP_ART_WIDTH, ROAD_GAP_LEFT_LIP, ROAD_GAP_RIGHT_LIP, SHORT_BARRICADE_ART_WIDTH, STREET_PLAYER_SPAWN, STREET_SPEED, streetObstacleHintState } from './street-route.js';
 import { advanceStreetJump, allowsStreetJump, isStreetCrouching, jumpOnSpacePress, pressStreetCrouch } from './street-jump.js';
-import { advanceStreetPursuit, createStreetGuard, recoverFromStreetObstacle, settleStreetChallenge, streetGuardPose, STREET_MAX_ALERT, STREET_MAX_HEALTH } from './street-chase.js';
+import { advanceStreetPursuit, advanceStreetResumeCountdown, createStreetGuard, recoverFromStreetObstacle, settleStreetChallenge, streetGuardPose, streetResumeCount, STREET_MAX_ALERT, STREET_MAX_HEALTH } from './street-chase.js';
 
 const VIEW_WIDTH = 1600;
 const VIEW_HEIGHT = 900;
 const VIEW_UPDATE_INTERVAL_MS = 1000 / 30;
 const ROUTE_CHECKPOINTS = [12, 38, 64, 88];
+const HINT_GAP = 24;
 
 function EscapeHealth({ health, hidden }) {
   const t = useGameText();
@@ -63,26 +65,60 @@ const GUARD_ACTION_ART = {
   crouch: publicAsset('street-escape/guard_crouch.png'),
 };
 
-const movementDirection = ({ left, right }) => Number(right) - Number(left);
 const isSpaceInput = ({ code, key }) => code === 'Space' || key === ' ';
 
 function createHeldInputs() {
-  return { controlHeld: false, crouchOnLanding: false, crouchUntil: 0, left: false, right: false };
+  return { controlHeld: false, crouchOnLanding: false, crouchUntil: 0, movementKeys: new Set() };
 }
 
 const moduleLabel = {
   [MODULE_TYPES.SHORT_JUMP]: ['Space 起跳 · 越过路障', 'Space · Jump the barricade'],
   [MODULE_TYPES.LONG_JUMP]: ['连按 Space · 大跳越过断路', 'Tap Space twice · Jump the gap'],
   [MODULE_TYPES.SHORT_CROUCH]: ['Control 下蹲 · 穿过低檐', 'Ctrl · Duck under the awning'],
-  [MODULE_TYPES.LONG_CROUCH]: ['Control 下蹲 · 通过脚手架', 'Ctrl · Duck under the scaffolding'],
+  [MODULE_TYPES.LONG_CROUCH]: ['长按 Ctrl · 通过脚手架', 'Hold Ctrl · Duck under the scaffolding'],
 };
 
-// Measure the PNG padding below each solid base separately from its collision.
+// Measure transparent padding separately from the world collision bounds.
 const obstacleArt = {
-  [MODULE_TYPES.SHORT_JUMP]: { src: publicAsset('street-escape/jump-short-barricade.png'), width: SHORT_BARRICADE_ART_WIDTH, sourceWidth: 1536, bottomPadding: 249 },
-  [MODULE_TYPES.SHORT_CROUCH]: { src: publicAsset('street-escape/crouch-short-awning.png'), width: 224, sourceWidth: 1536, bottomPadding: 218 },
-  [MODULE_TYPES.LONG_CROUCH]: { src: publicAsset('street-escape/crouch-long-scaffold.png'), width: 550, sourceWidth: 2172, bottomPadding: 196 },
+  [MODULE_TYPES.SHORT_JUMP]: { src: publicAsset('street-escape/jump-short-barricade.png'), width: SHORT_BARRICADE_ART_WIDTH, sourceWidth: 1536, leftPadding: 456, bottomPadding: 249 },
+  [MODULE_TYPES.SHORT_CROUCH]: { src: publicAsset('street-escape/crouch-short-awning.png'), width: 224, sourceWidth: 1536, leftPadding: 207, bottomPadding: 218 },
+  [MODULE_TYPES.LONG_CROUCH]: { src: publicAsset('street-escape/crouch-long-scaffold.png'), width: 550, sourceWidth: 2172, leftPadding: 40, bottomPadding: 196 },
 };
+
+function obstacleFront({ type, collision }) {
+  // The left gap sprite is clipped by 26.2% to show just its lip.
+  if (collision.kind === 'gap') return collision.x - ROAD_GAP_LEFT_LIP + ROAD_GAP_ART_WIDTH * .262;
+  const { width, sourceWidth, leftPadding } = obstacleArt[type];
+  return collision.x + (collision.width - width) / 2 + leftPadding * width / sourceWidth;
+}
+
+function getObstacleHints(runtime, camera) {
+  const hints = [];
+  for (const [obstacle, previous] of runtime.obstacleHintStates) {
+    const front = obstacleFront(obstacle);
+    const state = streetObstacleHintState(previous, {
+      started: runtime.elapsed > 0,
+      visible: front >= camera && front < camera + VIEW_WIDTH,
+      distance: obstacle.collision.x - runtime.x,
+    });
+    runtime.obstacleHintStates.set(obstacle, state);
+    if (state === 'visible') hints.push({ id: obstacle.id, type: obstacle.type, screenX: (front - HINT_GAP - camera) / VIEW_WIDTH * 100 });
+  }
+  return hints;
+}
+
+function ObstacleHint({ type, screenX }) {
+  const t = useGameText();
+  const jump = type === MODULE_TYPES.SHORT_JUMP || type === MODULE_TYPES.LONG_JUMP;
+  const hold = type === MODULE_TYPES.LONG_CROUCH;
+  const key = jump ? 'SPACE' : 'CTRL';
+  return <div className={`escape-obstacle-hint${hold ? ' hold' : ''}`} style={{ left: `${screenX}%` }}
+    role="img" aria-label={t(...moduleLabel[type])}>
+    {hold && <strong aria-hidden="true">{t('长按', 'HOLD')}</strong>}
+    <kbd aria-hidden="true" className={jump ? 'space' : undefined}>{key}</kbd>
+    {type === MODULE_TYPES.LONG_JUMP && <strong className="escape-hint-repeat" aria-hidden="true">*2</strong>}
+  </div>;
+}
 
 function groundedArtStyle({ width, sourceWidth, bottomPadding }) {
   return {
@@ -106,7 +142,7 @@ function overlapsStreetObstacle(x, obstacle) {
   return x >= obstacle.x && x <= obstacle.x + obstacle.width;
 }
 
-function buildView(route, runtime) {
+function buildView(route, runtime, now = gameNow()) {
   const camera = Math.max(0, Math.min(runtime.x - PLAYER_LOCK_SCREEN_X, route.length - VIEW_WIDTH));
   return {
     x: runtime.x,
@@ -115,6 +151,7 @@ function buildView(route, runtime) {
     bigJump: runtime.jump?.big ?? false,
     facing: runtime.facing,
     phase: runtime.phase,
+    resumeCount: streetResumeCount(runtime, now),
     elapsed: runtime.elapsed,
     alertLevel: runtime.alertLevel,
     health: runtime.health,
@@ -123,6 +160,7 @@ function buildView(route, runtime) {
     guardX: runtime.guard.x,
     guardStunned: runtime.elapsed < (runtime.guard.stunnedUntil ?? 0),
     camera,
+    obstacleHints: getObstacleHints(runtime, camera),
     instruction: nextInstruction(route, runtime.x),
   };
 }
@@ -150,6 +188,7 @@ function createEscapeRuntime(initialAlertLevel, route) {
     guard: createStreetGuard(route),
     alertLevel, health: STREET_MAX_HEALTH, lastChallengeOutcome: null,
     hitObstacle: null, recoveryUntil: 0,
+    obstacleHintStates: new Map(firstStreetObstaclesByType(route.modules).map(obstacle => [obstacle, 'unseen'])),
     elapsed: 0, phase: 'running', lastPaint: 0,
   };
 }
@@ -212,12 +251,9 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
       if (event.origin !== window.location.origin ||
           event.source !== challengeRef.current?.contentWindow || event.data?.type !== 'street-rps-result') return;
 
-      if (!settleStreetChallenge(runtime, event.data.outcome)) return;
-      if (runtime.phase === 'running' && runtime.crouching) {
-        pressStreetCrouch(heldRef.current, null, gameNow());
-        heldRef.current.controlHeld = false;
-      }
-      setView(buildView(routeRef.current, runtime));
+      const now = gameNow();
+      if (!settleStreetChallenge(runtime, event.data.outcome, now)) return;
+      setView(buildView(routeRef.current, runtime, now));
     };
     window.addEventListener('message', finishChallenge);
     return () => window.removeEventListener('message', finishChallenge);
@@ -234,8 +270,12 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
       const runtime = runtimeRef.current;
       const running = runtime.phase === 'running';
       if (isGamePaused() || (!running && runtime.phase !== 'recovering') || cameraRequestingRef.current || event.target instanceof HTMLButtonElement) return;
-      if (event.code === 'KeyA') { heldRef.current.left = true; runtime.facing = 'left'; event.preventDefault(); }
-      if (event.code === 'KeyD') { heldRef.current.right = true; runtime.facing = 'right'; event.preventDefault(); }
+      const facing = KEY_DIRECTIONS[event.code];
+      if (facing === 'left' || facing === 'right') {
+        heldRef.current.movementKeys.add(event.code);
+        runtime.facing = facing;
+        event.preventDefault();
+      }
       if (isSpaceInput(event)) {
         if (event.target instanceof HTMLButtonElement) return;
         event.preventDefault();
@@ -248,8 +288,7 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
       }
     };
     const keyUp = (event) => {
-      if (event.code === 'KeyA') { heldRef.current.left = false; event.preventDefault(); }
-      if (event.code === 'KeyD') { heldRef.current.right = false; event.preventDefault(); }
+      if (heldRef.current.movementKeys.delete(event.code)) event.preventDefault();
       if (isSpaceInput(event) && !(event.target instanceof HTMLButtonElement)) event.preventDefault();
       if (isControlInput(event)) {
         heldRef.current.controlHeld = false;
@@ -277,16 +316,23 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
     let animationFrame;
     let previous = gameNow();
     let paintedPhase = runtimeRef.current.phase;
+    let paintedResumeCount = 0;
     const animate = () => {
       const now = gameNow();
       const runtime = runtimeRef.current;
       const activeRoute = routeRef.current;
       const delta = Math.min((now - previous) / 1000, .05);
       previous = now;
+      const paused = isGamePaused();
       const active = runtime.phase === 'running' || runtime.phase === 'recovering';
-      if (active && !isGamePaused() && !cameraRequestingRef.current) {
+      if (!paused && advanceStreetResumeCountdown(runtime, now) && runtime.crouching) {
+        pressStreetCrouch(heldRef.current, null, now);
+        heldRef.current.controlHeld = false;
+      }
+      if (active && !paused && !cameraRequestingRef.current) {
         const held = heldRef.current;
-        const direction = movementDirection(held);
+        const { vx: direction, facing } = movementIntent(held.movementKeys, [], 1, runtime.facing);
+        runtime.facing = facing;
         if (runtime.elapsed > 0 || direction > 0) runtime.elapsed += delta;
         let nextJumpQueued = false;
         if (runtime.phase === 'running') {
@@ -344,10 +390,13 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
           }
         }
       }
-      if (runtime.phase !== paintedPhase || (active && now - runtime.lastPaint >= VIEW_UPDATE_INTERVAL_MS)) {
+      const resumeCount = streetResumeCount(runtime, now);
+      if (runtime.phase !== paintedPhase || resumeCount !== paintedResumeCount ||
+          (active && now - runtime.lastPaint >= VIEW_UPDATE_INTERVAL_MS)) {
         paintedPhase = runtime.phase;
+        paintedResumeCount = resumeCount;
         runtime.lastPaint = now;
-        setView(buildView(activeRoute, runtime));
+        setView(buildView(activeRoute, runtime, now));
       }
       animationFrame = requestAnimationFrame(animate);
     };
@@ -405,6 +454,7 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
         const left = ((visualLeft - view.camera) / VIEW_WIDTH) * 100;
         return <img key={module.id} className="escape-obstacle" style={{ ...groundedArtStyle(art), left: `${left}%` }} src={art.src} alt="" />;
       })}
+      {view.obstacleHints.map(({ id, type, screenX }) => <ObstacleHint key={id} type={type} screenX={screenX} />)}
       <img className="escape-van" style={{ ...VAN_ART_STYLE, left: `${((route.van.x - view.camera) / VIEW_WIDTH) * 100}%` }} src={publicAsset('street-escape/end-getaway-van.png')} alt={t('接应面包车', 'Getaway van')} />
 
       <div
@@ -419,13 +469,17 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
       {view.guardX !== null && <img className={`escape-guard guard-${view.guardPose.action}`} style={{ left: `${((view.guardX - view.camera) / VIEW_WIDTH) * 100}%`, '--guard-lift': `${view.guardPose.height / VIEW_HEIGHT * 100}%` }} src={GUARD_ACTION_ART[view.guardPose.action]} alt={t('正在追赶的保安', 'Guard in pursuit')} />}
 
       <p className="escape-objective">
-        <b>A / D</b> {t('移动', 'Move')} · <b>Space</b> {t('起跳 / 连按大跳', 'Jump / double-tap for a high jump')} · <b>Ctrl</b> {t('下蹲', 'Duck')} ·{' '}
+        <b>A / D / ← →</b> {t('移动', 'Move')} · <b>Space</b> {t('起跳 / 连按大跳', 'Jump / double-tap for a high jump')} · <b>Ctrl</b> {t('下蹲', 'Duck')} ·{' '}
         {recovering ? <b role="status">{t('撞上障碍 · 生命 -1 · 恢复中', 'Obstacle hit · -1 heart · Recovering')}</b> : <>
-          {view.guardStunned && <b role="status">{view.lastChallengeOutcome === 'lose' ? t('失去一颗心，快跑！', 'Lost a heart. Run!') : t('保安已被制住，快跑！', 'Guard stunned. Run!')}　·　</b>}
+          {view.guardStunned && !view.resumeCount && <b role="status">{view.lastChallengeOutcome === 'lose' ? t('失去一颗心，快跑！', 'Lost a heart. Run!') : t('保安已被制住，快跑！', 'Guard stunned. Run!')}　·　</b>}
           {view.bigJump && <b>{t('大跳已触发　·　', 'High jump　·　')}</b>}
           {activeInstruction ? t(...moduleLabel[activeInstruction.type]) : t('接应车就在前方', 'Getaway van ahead')}
         </>}
       </p>
+
+      {view.resumeCount > 0 && <div className="escape-resume-countdown" role="status" aria-label={t('继续游戏倒计时', 'Resume countdown')}>
+        <span>{view.resumeCount}</span>
+      </div>}
 
       {view.phase === 'arrested' && failureVisible && <section className="escape-result failure" role="alert">
         <span>{t('游戏结束', 'GAME OVER')}</span><strong>{t('生命值耗尽', 'No hearts remaining')}</strong><p>{t('这条夜路会重新生成。', 'A new route will be generated.')}</p><button type="button" onClick={restart}>{t('重新逃脱', 'Try again')}</button>

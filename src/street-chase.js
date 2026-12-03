@@ -1,9 +1,11 @@
 import { STREET_PLAYER_SPAWN, STREET_SPEED } from './street-route.js';
 
-const GUARD_ENTRY_DELAY = 3;
+const GUARD_ENTRY_DELAY = 5;
 const GUARD_CATCH_DISTANCE = 60;
 const GUARD_BODY_HEIGHT = 96;
-const GUARD_STUN_SECONDS = 3;
+const GUARD_SPEED_SCALE = .88;
+const GUARD_STUN_SECONDS = 6;
+const RESUME_COUNTDOWN_MS = 3000;
 export const STREET_MAX_ALERT = 100;
 export const STREET_MAX_HEALTH = 3;
 const CHALLENGE_LOSS_ALERT = 50;
@@ -11,11 +13,11 @@ const OBSTACLE_HIT_ALERT = 30;
 const OBSTACLE_RECOVERY_SECONDS = 2;
 
 export function createStreetGuard(route) {
-  // Get within reach around 45% of the route at full speed, leaving room for an airborne thief to land by halfway.
+  // Scale the original route-based pursuit speed without changing the entry delay.
   const approachDistance = (route.van.triggerX - STREET_PLAYER_SPAWN) * .45;
   const approachTime = approachDistance / STREET_SPEED;
-  const speed = (approachDistance - GUARD_CATCH_DISTANCE) / (approachTime - GUARD_ENTRY_DELAY);
-  return { x: null, speed };
+  const baseSpeed = (approachDistance - GUARD_CATCH_DISTANCE) / (approachTime - GUARD_ENTRY_DELAY);
+  return { x: null, speed: baseSpeed * GUARD_SPEED_SCALE };
 }
 
 function takeStreetDamage(runtime, alertAmount) {
@@ -28,7 +30,7 @@ export function stunStreetGuard(guard, elapsed) {
   guard.stunnedUntil = elapsed + GUARD_STUN_SECONDS;
 }
 
-export function settleStreetChallenge(runtime, outcome) {
+export function settleStreetChallenge(runtime, outcome, now) {
   if (runtime.phase !== 'challenge' || (outcome !== 'win' && outcome !== 'lose')) return false;
 
   if (outcome === 'lose') {
@@ -36,10 +38,22 @@ export function settleStreetChallenge(runtime, outcome) {
   }
   runtime.lastChallengeOutcome = outcome;
   if (runtime.health > 0) {
-    // Give the player time to leave contact range before another challenge.
+    // The pursuit clock stays frozen during the countdown. The head start begins when play resumes.
     stunStreetGuard(runtime.guard, runtime.elapsed);
-    runtime.phase = 'running';
+    runtime.resumeAt = now + RESUME_COUNTDOWN_MS;
+    runtime.phase = 'countdown';
   }
+  return true;
+}
+
+export function streetResumeCount(runtime, now) {
+  if (runtime.phase !== 'countdown') return 0;
+  return Math.max(1, Math.ceil((runtime.resumeAt - now) / 1000));
+}
+
+export function advanceStreetResumeCountdown(runtime, now) {
+  if (runtime.phase !== 'countdown' || now < runtime.resumeAt) return false;
+  runtime.phase = 'running';
   return true;
 }
 

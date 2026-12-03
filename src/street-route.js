@@ -9,6 +9,7 @@ export const ROAD_GAP_LEFT_LIP = ROAD_GAP_ART_WIDTH * 780 / 2172;
 export const ROAD_GAP_RIGHT_LIP = ROAD_GAP_ART_WIDTH * 1394 / 2172;
 const ROAD_GAP_WIDTH = 282;
 export const SAFE_LEAD_SECONDS = 2;
+const OBSTACLE_HINT_DISTANCE = 500;
 export const MODULE_TYPES = Object.freeze({
   SHORT_JUMP: 'short-jump',
   SHORT_CROUCH: 'short-crouch',
@@ -112,4 +113,18 @@ export function validateStreetRoute(route) {
 
 export function fallsIntoStreetGap(gap, groundStartX, endX, airborne) {
   return !airborne && Math.max(groundStartX, endX) > gap.x && Math.min(groundStartX, endX) < gap.x + gap.width;
+}
+
+export function firstStreetObstaclesByType(modules) {
+  const firstByType = new Map();
+  for (const obstacle of modules) {
+    if (!firstByType.has(obstacle.type)) firstByType.set(obstacle.type, obstacle);
+  }
+  return [...firstByType.values()];
+}
+
+export function streetObstacleHintState(previous, { started, visible, distance }) {
+  const inRange = started && visible && distance > 0 && distance <= OBSTACLE_HINT_DISTANCE;
+  if (previous === 'dismissed' || distance <= 0 || (previous === 'visible' && !inRange)) return 'dismissed';
+  return inRange ? 'visible' : 'unseen';
 }

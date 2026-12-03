@@ -41,7 +41,7 @@ If the guard spots you, they give chase and the alert level rises. The game ends
 
 ## 03 · Street Escape
 
-- Press **A** or **D** to move, **Space** to jump, **Space** twice for a longer jump, and **Ctrl** to crouch.
+- Press **A / D** or **← / →** to move, **Space** to jump, **Space** twice for a longer jump, and **Ctrl** to crouch.
 - Hitting an obstacle raises the alert level. If the guard catches you, a game of rock–paper–scissors begins. You are arrested at 100% alert.
 - Play rock–paper–scissors with the camera enabled or select gestures manually when the camera is off. Reach the getaway van to complete the escape.
 

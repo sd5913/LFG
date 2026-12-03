@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { MODULE_TYPES, SAFE_LEAD_SECONDS, SHORT_BARRICADE_ART_WIDTH, STREET_PLAYER_SPAWN, STREET_SPEED, createStreetRoute, fallsIntoStreetGap, validateStreetRoute } from '../src/street-route.js';
+import { MODULE_TYPES, SAFE_LEAD_SECONDS, SHORT_BARRICADE_ART_WIDTH, STREET_PLAYER_SPAWN, STREET_SPEED, createStreetRoute, fallsIntoStreetGap, firstStreetObstaclesByType, streetObstacleHintState, validateStreetRoute } from '../src/street-route.js';
 import { advanceStreetJump, allowsStreetJump, isStreetCrouching, jumpOnSpacePress, pressStreetCrouch } from '../src/street-jump.js';
-import { advanceStreetChase, advanceStreetPursuit, createStreetGuard, recoverFromStreetObstacle, settleStreetChallenge, stunStreetGuard, streetGuardPose } from '../src/street-chase.js';
+import { advanceStreetChase, advanceStreetPursuit, advanceStreetResumeCountdown, createStreetGuard, recoverFromStreetObstacle, settleStreetChallenge, stunStreetGuard, streetGuardPose, streetResumeCount } from '../src/street-chase.js';
 
 test('a gap only fails grounded travel or a landing inside its opening', () => {
   const { collision: gap } = createStreetRoute(1).modules.find(({ type }) => type === MODULE_TYPES.LONG_JUMP);
@@ -121,116 +121,144 @@ test('a midair crouch tap replaces a queued rebound and takes effect after landi
 
 const chaseRoute = createStreetRoute(1);
 
-test('the guard leaves the shared starting point after three seconds and catches on first contact', () => {
+test('the guard leaves the shared starting point after five seconds and catches on first contact', () => {
   const guard = createStreetGuard(chaseRoute);
   const stoppedPlayer = STREET_PLAYER_SPAWN + STREET_SPEED;
-  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 2.999), false);
+  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 4.999), false);
   assert.equal(guard.x, null);
-  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 3), false);
+  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 5), false);
   assert.equal(guard.x, STREET_PLAYER_SPAWN);
-  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 3.5), false);
-  assert.equal(advanceStreetChase(guard, stoppedPlayer, 138, 3.7), false);
-  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 3.7), true);
+  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 5.5), false);
+  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 5.6), false);
+  assert.equal(advanceStreetChase(guard, stoppedPlayer, 138, 5.8), false);
+  assert.equal(advanceStreetChase(guard, stoppedPlayer, 0, 5.8), true);
 });
 
-test('a challenge win freezes the guard for three seconds, then resumes pursuit from the same spot', () => {
+test('after a challenge the guard waits six gameplay seconds, then resumes pursuit from the same spot', () => {
   const guard = createStreetGuard(chaseRoute);
   const playerX = STREET_PLAYER_SPAWN + STREET_SPEED;
-  assert.equal(advanceStreetChase(guard, playerX, 0, 4), true);
+  assert.equal(advanceStreetChase(guard, playerX, 0, 6), true);
   const catchX = guard.x;
 
-  for (const catchTime of [4, 7]) {
+  for (const catchTime of [6, 12]) {
     stunStreetGuard(guard, catchTime);
-    assert.equal(advanceStreetChase(guard, playerX, 0, catchTime + 2.999), false);
+    assert.equal(advanceStreetChase(guard, playerX, 0, catchTime + 5.999), false);
     assert.equal(guard.x, catchX);
-    assert.equal(advanceStreetChase(guard, playerX, 0, catchTime + 3), true);
+    assert.equal(advanceStreetChase(guard, playerX, 0, catchTime + 6), true);
     assert.equal(guard.x, catchX);
   }
 
-  assert.equal(advanceStreetChase(guard, playerX + 600, 0, 11), false);
+  assert.equal(advanceStreetChase(guard, playerX + 600, 0, 19), false);
   assert.ok(guard.x > catchX);
+});
+
+test('each nonfatal challenge ends with a 3-2-1 countdown before the pursuit clock can resume', () => {
+  for (const outcome of ['win', 'lose']) {
+    const guard = createStreetGuard(chaseRoute);
+    const x = STREET_PLAYER_SPAWN + STREET_SPEED;
+    advanceStreetChase(guard, x, 0, 6);
+    const caughtX = guard.x;
+    const runtime = { phase: 'challenge', guard, x, y: 0, health: 2, alertLevel: 0, elapsed: 6 };
+
+    assert.equal(settleStreetChallenge(runtime, outcome, 8000), true);
+    assert.equal(runtime.phase, 'countdown');
+    assert.equal(guard.stunnedUntil, 12);
+    for (const [now, count] of [[8000, 3], [8999, 3], [9000, 2], [10000, 1], [10999, 1]]) {
+      assert.equal(advanceStreetResumeCountdown(runtime, now), false);
+      assert.equal(streetResumeCount(runtime, now), count);
+      advanceStreetPursuit(runtime);
+      assert.equal(guard.x, caughtX);
+      assert.equal(runtime.elapsed, 6);
+    }
+    assert.equal(advanceStreetResumeCountdown(runtime, 11000), true);
+    assert.equal(runtime.phase, 'running');
+    assert.equal(streetResumeCount(runtime, 11000), 0);
+    assert.equal(runtime.elapsed, 6);
+  }
 });
 
 test('a challenge loss costs one heart, even when inherited alert is already high', () => {
   const runtime = { phase: 'challenge', health: 3, alertLevel: 0, elapsed: 4, guard: { x: STREET_PLAYER_SPAWN } };
-  assert.equal(settleStreetChallenge(runtime, 'lose'), true);
+  assert.equal(settleStreetChallenge(runtime, 'lose', 8000), true);
   assert.equal(runtime.alertLevel, 50);
   assert.equal(runtime.health, 2);
-  assert.equal(runtime.phase, 'running');
-  assert.equal(runtime.guard.stunnedUntil, 7);
+  assert.equal(runtime.phase, 'countdown');
+  assert.equal(runtime.guard.stunnedUntil, 10);
 
-  assert.equal(settleStreetChallenge(runtime, 'lose'), false);
+  assert.equal(settleStreetChallenge(runtime, 'lose', 8100), false);
   assert.equal(runtime.alertLevel, 50);
 
   runtime.phase = 'challenge';
-  assert.equal(settleStreetChallenge(runtime, 'win'), true);
+  assert.equal(settleStreetChallenge(runtime, 'win', 12000), true);
   assert.equal(runtime.alertLevel, 50);
-  assert.equal(runtime.phase, 'running');
+  assert.equal(runtime.phase, 'countdown');
 
   runtime.phase = 'challenge';
-  assert.equal(settleStreetChallenge(runtime, 'lose'), true);
+  assert.equal(settleStreetChallenge(runtime, 'lose', 16000), true);
   assert.equal(runtime.alertLevel, 100);
   assert.equal(runtime.health, 1);
-  assert.equal(runtime.phase, 'running');
+  assert.equal(runtime.phase, 'countdown');
   runtime.phase = 'challenge';
-  assert.equal(settleStreetChallenge(runtime, 'lose'), true);
+  assert.equal(settleStreetChallenge(runtime, 'lose', 20000), true);
   assert.equal(runtime.health, 0);
   assert.equal(runtime.phase, 'arrested');
+  assert.equal(streetResumeCount(runtime, 20000), 0);
 
   const inheritedAlert = { phase: 'challenge', health: 3, alertLevel: 65, elapsed: 4, guard: {} };
-  assert.equal(settleStreetChallenge(inheritedAlert, 'lose'), true);
+  assert.equal(settleStreetChallenge(inheritedAlert, 'lose', 8000), true);
   assert.equal(inheritedAlert.alertLevel, 100);
   assert.equal(inheritedAlert.health, 2);
-  assert.equal(inheritedAlert.phase, 'running');
+  assert.equal(inheritedAlert.phase, 'countdown');
 });
 
 test('after an obstacle hit, the guard runs to the player and waits at contact until recovery ends', () => {
   const x = STREET_PLAYER_SPAWN + 260;
   const obstacle = { kind: 'barrier', x, width: 54 };
-  const runtime = { x, y: -20, jump: {}, phase: 'running', health: 3, alertLevel: 0, elapsed: 3.5, guard: createStreetGuard(chaseRoute) };
+  const runtime = { x, y: -20, jump: {}, phase: 'running', health: 3, alertLevel: 0, elapsed: 5.5, guard: createStreetGuard(chaseRoute) };
   recoverFromStreetObstacle(runtime, obstacle);
   assert.equal(runtime.phase, 'recovering');
   assert.equal(runtime.alertLevel, 30);
   assert.equal(runtime.health, 2);
   assert.equal(recoverFromStreetObstacle(runtime, obstacle), false);
   assert.equal(runtime.health, 2);
-  assert.equal(runtime.recoveryUntil, 5.5);
+  assert.equal(runtime.recoveryUntil, 7.5);
   assert.equal(runtime.hitObstacle, obstacle);
   assert.equal(runtime.y, 0);
   assert.equal(runtime.jump, null);
 
-  runtime.elapsed = 3.6;
+  runtime.elapsed = 5.6;
   advanceStreetPursuit(runtime);
   const approachX = runtime.guard.x;
-  runtime.elapsed = 4;
+  runtime.elapsed = 6;
   advanceStreetPursuit(runtime);
   assert.ok(runtime.guard.x > approachX);
   assert.equal(runtime.phase, 'recovering');
 
-  runtime.elapsed = 4.1;
+  runtime.elapsed = 6.2;
   advanceStreetPursuit(runtime);
   const contactX = runtime.guard.x;
   assert.ok(contactX > approachX);
   assert.ok(contactX < x);
   assert.equal(runtime.phase, 'recovering');
 
-  runtime.elapsed = 5.499;
+  runtime.elapsed = 7.499;
   advanceStreetPursuit(runtime);
   assert.equal(runtime.guard.x, contactX);
   assert.equal(runtime.phase, 'recovering');
   assert.equal(runtime.x, x);
 
-  runtime.elapsed = 5.5;
+  runtime.elapsed = 7.5;
   advanceStreetPursuit(runtime);
   assert.equal(runtime.phase, 'challenge');
   assert.equal(runtime.alertLevel, 30);
 
-  settleStreetChallenge(runtime, 'win');
+  settleStreetChallenge(runtime, 'win', 10000);
+  advanceStreetResumeCountdown(runtime, 13000);
   runtime.x += 300;
-  runtime.elapsed = 8.5;
+  runtime.elapsed = 13.5;
   advanceStreetPursuit(runtime);
   assert.equal(runtime.guard.x, contactX);
-  runtime.elapsed = 8.6;
+  runtime.elapsed = 13.6;
   advanceStreetPursuit(runtime);
   assert.ok(Math.abs(runtime.guard.x - contactX - runtime.guard.speed * .1) < 1e-9);
   assert.equal(runtime.phase, 'running');
@@ -272,29 +300,20 @@ test('guard visuals correspond to all four obstacle kinds without changing chase
   assert.deepEqual(streetGuardPose(chaseRoute, STREET_PLAYER_SPAWN), { action: 'run', height: 0 });
 });
 
-test('the guard catches a full-speed run by halfway even during a high jump', () => {
+test('the guard is slightly faster than the thief, whose head start lets a clean run reach the van', () => {
   for (const seed of [1, 42, 5913, 20261119, 0xffffffff]) {
     const route = createStreetRoute(seed);
     const duration = (route.van.triggerX - STREET_PLAYER_SPAWN) / STREET_SPEED;
+    const oldCatchDistance = (route.van.triggerX - STREET_PLAYER_SPAWN) * .45;
+    const oldSpeed = (oldCatchDistance - 60) / (duration * .45 - 5);
+    const { speed } = createStreetGuard(route);
+    assert.ok(Math.abs(speed - oldSpeed * .88) < 1e-9);
+    assert.ok(speed > STREET_SPEED && speed < STREET_SPEED * 1.1);
     for (const step of [1 / 120, 1 / 60, .05]) {
-      for (const jumpAtContact of [false, true]) {
-        const guard = createStreetGuard(route);
-        const startJumpAt = duration * .45 - 1;
-        let jump;
-        let caughtAt;
-        for (let elapsed = 0; elapsed <= duration / 2; elapsed += step) {
-          const playerX = STREET_PLAYER_SPAWN + STREET_SPEED * elapsed;
-          if (jumpAtContact && !jump && elapsed >= startJumpAt) {
-            jump = jumpOnSpacePress({ jump: jumpOnSpacePress({ jump: null, y: 0 }), y: 0 });
-          }
-          const height = jump ? advanceStreetJump(jump, step, 1).height : 0;
-          if (advanceStreetChase(guard, playerX, height, elapsed)) {
-            caughtAt = elapsed / duration;
-            break;
-          }
-        }
-        assert.ok(caughtAt >= .44 && caughtAt <= .5, `seed ${seed}, jump ${jumpAtContact}, catch ${caughtAt}`);
-        assert.ok(jumpAtContact ? caughtAt > .45 : caughtAt < .46);
+      const guard = createStreetGuard(route);
+      for (let elapsed = 0; elapsed <= duration; elapsed += step) {
+        const playerX = STREET_PLAYER_SPAWN + STREET_SPEED * elapsed;
+        assert.equal(advanceStreetChase(guard, playerX, 0, elapsed), false);
       }
     }
   }
@@ -349,6 +368,42 @@ test('opening routes mix all four obstacles within the first six and vary betwee
     }
   }
   assert.ok(openers.size >= 20);
+});
+
+test('each obstacle type gets a hint at its first route occurrence only', () => {
+  for (const seed of [1, 42, 5913, 20261203]) {
+    const { modules } = createStreetRoute(seed);
+    const hinted = firstStreetObstaclesByType(modules);
+    assert.equal(hinted.length, 4);
+    assert.equal(new Set(hinted.map(({ type }) => type)).size, 4);
+    for (const obstacle of hinted) {
+      assert.equal(obstacle, modules.find(({ type }) => type === obstacle.type));
+    }
+  }
+});
+
+test('the starting view shows no hints before the player approaches an obstacle', () => {
+  for (let seed = 1; seed <= 128; seed += 1) {
+    const { modules } = createStreetRoute(seed);
+    const distance = modules[0].collision.x - STREET_PLAYER_SPAWN;
+    assert.equal(streetObstacleHintState(undefined, { started: false, visible: true, distance }), 'unseen');
+  }
+});
+
+test('a hint appears only when the obstacle is visible and near, and does not return on backtracking', () => {
+  const distant = { started: true, visible: true, distance: 501 };
+  const approaching = { started: true, visible: true, distance: 500 };
+  const unseen = streetObstacleHintState(undefined, distant);
+  assert.equal(unseen, 'unseen');
+  assert.equal(streetObstacleHintState(unseen, { ...approaching, visible: false }), 'unseen');
+  const firstSight = streetObstacleHintState(unseen, approaching);
+  assert.equal(firstSight, 'visible');
+  assert.equal(streetObstacleHintState(firstSight, { ...approaching, distance: 30 }), 'visible');
+  for (const after of [distant, { ...approaching, distance: 0 }]) {
+    const dismissed = streetObstacleHintState(firstSight, after);
+    assert.equal(dismissed, 'dismissed');
+    assert.equal(streetObstacleHintState(dismissed, approaching), 'dismissed');
+  }
 });
 
 test('obstacles have tighter spacing with recovery runway after long challenges', () => {

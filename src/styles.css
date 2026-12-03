@@ -164,6 +164,23 @@ button { font: inherit; }
 .unlock-chest-sequence { position: absolute; z-index: 20; inset: 0; overflow: hidden; background: #06131f; isolation: isolate; }.unlock-alert-paused { position: absolute; z-index: 8; top: 3.5%; right: 4.5%; padding: .5em .8em; border: 1px solid #72e5af; border-radius: 4px; background: #0b382be6; color: #b6ffdb; font: 800 clamp(8px, .86vw, 15px) ui-monospace, monospace; letter-spacing: .08em; text-shadow: 0 1px 4px #00140b; }.unlock-chest-animation { position: absolute; inset: 0; overflow: hidden; }.unlock-chest-animation > img { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; }.unlock-chest-closed { z-index: 0; }.unlock-chest-open { z-index: 1; opacity: 0; clip-path: inset(43% 0 0); }.unlock-chest-lid { position: absolute; z-index: 3; top: 20%; left: 15%; width: 70%; height: 23%; overflow: hidden; opacity: 0; perspective: 900px; transform-origin: center bottom; }.unlock-chest-lid img { position: absolute; top: -86.96%; left: -21.43%; width: 142.86%; height: 434.78%; max-width: none; image-rendering: pixelated; }.unlock-chest-dial { position: absolute; z-index: 2; top: 19%; left: 33%; width: 34.47%; aspect-ratio: 1; }.unlock-chest-dial img { position: absolute; }.unlock-chest-rotor { inset: 0; width: 100%; height: 100%; transform-origin: center; }.unlock-chest-hub { z-index: 2; top: 36.1%; left: 32.95%; width: 34.55%; }.unlock-chest-pointer { z-index: 3; top: -.85%; left: 42%; width: 15.28%; }.unlock-chest-sequence.animation .unlock-chest-rotor { animation: chest-unlock-spin 1s steps(12, end) both; }.unlock-chest-sequence.animation .unlock-chest-dial { animation: chest-unlock-dial-vanish .01s steps(1, end) 1s both; }.unlock-chest-sequence.animation .unlock-chest-open, .unlock-chest-sequence.success .unlock-chest-open { animation: chest-unlock-reveal .9s steps(10, end) 1.1s both; }.unlock-chest-sequence.animation .unlock-chest-lid, .unlock-chest-sequence.success .unlock-chest-lid { animation: chest-unlock-lift .9s steps(10, end) 1.1s both; }.unlock-chest-sequence.success .unlock-chest-open { opacity: 1; clip-path: inset(0); animation: none; }.unlock-chest-sequence.success .unlock-chest-dial { opacity: 0; }.unlock-chest-sequence.success .unlock-chest-lid { opacity: 0; }.unlock-success-card { position: absolute; z-index: 7; top: 50%; left: 50%; display: grid; min-width: 34%; max-width: 56%; padding: clamp(18px, 2.4vw, 38px) clamp(25px, 4vw, 72px); border: clamp(2px, .3vw, 5px) solid #f4c459; background: linear-gradient(135deg, #071a27e8, #153e45e8); box-shadow: 0 0 0 8px #06131fb8, 0 0 44px #ffd164bb; color: #fff0c1; text-align: center; transform: translate(-50%, -50%); animation: chest-success-in .35s ease-out both; }.unlock-success-card > span { color: #88ffc4; font: 800 clamp(9px, 1vw, 17px) ui-monospace, monospace; letter-spacing: .12em; }.unlock-success-card strong { margin-top: .45em; color: #ffe084; font-size: clamp(21px, 2.8vw, 49px); text-shadow: 0 3px #61311e; }.unlock-success-card p { margin: .65em 0 1.2em; color: #d6fff0; font-size: clamp(12px, 1.25vw, 21px); font-weight: 700; }.unlock-success-card button { justify-self: center; border: 2px solid #fff0ac; padding: .72em 1.25em; background: #a3442d; color: #fff5d1; box-shadow: 0 3px #55231d, 0 0 14px #ffb84999; font: 800 clamp(11px, 1.08vw, 18px) ui-monospace, monospace; cursor: pointer; }.unlock-success-card button:hover { background: #c85c34; }@keyframes chest-unlock-spin { to { transform: rotate(360deg); } }@keyframes chest-unlock-dial-vanish { to { opacity: 0; } }@keyframes chest-unlock-reveal { 0% { opacity: 0; clip-path: inset(43% 0 0); } 1% { opacity: 1; } 100% { opacity: 1; clip-path: inset(0); } }@keyframes chest-unlock-lift { 0% { opacity: 0; transform: none; } 1% { opacity: 1; } 75% { opacity: 1; transform: translateY(-58%) rotateX(65deg); } 100% { opacity: 0; transform: translateY(-58%) rotateX(65deg); } }@keyframes chest-success-in { from { opacity: 0; transform: translate(-50%, -44%) scale(.9); } to { opacity: 1; transform: translate(-50%, -50%) scale(1); } }
 /* Stage 03 — a deliberately dark, hard-edged side-scrolling street. */
 .escape-guard-challenge { position: absolute; inset: 0; display: block; width: 100%; height: 100%; border: 0; background: #061624; }
+.escape-resume-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  place-items: center;
+  background: #03111d80;
+  pointer-events: none;
+}
+.escape-resume-countdown span {
+  --game-font: 'Pixelify Sans', monospace;
+  color: #ffdb81;
+  font-size: clamp(54px, 13vw, 210px);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 .055em #a06331, .04em .095em #03101a;
+}
 .escape-app { display: grid; min-height: 100vh; place-items: center; padding: clamp(10px, 2vw, 30px); overflow: hidden; background: radial-gradient(circle at 50% 5%, #123852, #071827 52%, #020911); color: #d9ecf1; }
 .escape-stage { --escape-hud-height: 12.8%; --road-top: 71.5%; --thief-height: 15%; position: relative; width: min(100%, 1600px); overflow: hidden; aspect-ratio: 16 / 9; isolation: isolate; background: #071a29; box-shadow: 0 24px 80px #000b; image-rendering: pixelated; }
 .escape-stage img { position: absolute; display: block; max-width: none; image-rendering: pixelated; user-select: none; }
@@ -173,6 +190,58 @@ button { font: inherit; }
 .escape-start, .escape-obstacle, .escape-van, .escape-guard { bottom: calc(100% - var(--road-top) - var(--ground-offset)); }
 .escape-start { z-index: 3; filter: brightness(1.12) drop-shadow(0 5px 0 #04101a); }
 .escape-obstacle { z-index: 5; height: auto; filter: brightness(1.16) contrast(1.04) drop-shadow(0 4px 0 #020b12); }
+.escape-obstacle-hint {
+  --game-font: 'Pixelify Sans', 'Fusion Pixel 12', monospace;
+  --hint-fade-duration: .9s;
+  position: absolute;
+  z-index: 12;
+  bottom: 42%;
+  display: flex;
+  align-items: center;
+  gap: .22em;
+  width: max-content;
+  color: #a2edff;
+  font-size: clamp(8px, 1.36vw, 23px);
+  font-weight: 700;
+  line-height: 1;
+  transform: translateX(-100%);
+  filter: drop-shadow(0 .1em 0 #02101d);
+  animation:
+    escape-hint-fade-in var(--hint-fade-duration) ease-in-out both,
+    escape-hint-pulse 2.8s ease-in-out var(--hint-fade-duration) infinite;
+  pointer-events: none;
+  user-select: none;
+}
+@keyframes escape-hint-fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes escape-hint-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: .45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .escape-obstacle-hint { animation: none; }
+}
+.escape-obstacle-hint.hold { flex-direction: column; }
+.escape-obstacle-hint strong { font-size: .76em; text-shadow: 0 .13em #02101d; }
+.escape-obstacle-hint .escape-hint-repeat { font-size: .92em; }
+.escape-obstacle-hint kbd {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-width: 2.8em;
+  padding: .32em .4em .41em;
+  letter-spacing: .06em;
+}
+.escape-obstacle-hint kbd.space { min-width: 4.1em; }
+.escape-obstacle-hint kbd::before,
+.escape-obstacle-hint kbd::after {
+  position: absolute;
+  inset: 0;
+  content: '';
+  clip-path: polygon(.22em 0, calc(100% - .22em) 0, calc(100% - .22em) .11em, calc(100% - .11em) .11em, calc(100% - .11em) .22em, 100% .22em, 100% calc(100% - .22em), calc(100% - .11em) calc(100% - .22em), calc(100% - .11em) calc(100% - .11em), calc(100% - .22em) calc(100% - .11em), calc(100% - .22em) 100%, .22em 100%, .22em calc(100% - .11em), .11em calc(100% - .11em), .11em calc(100% - .22em), 0 calc(100% - .22em), 0 .22em, .11em .22em, .11em .11em, .22em .11em);
+}
+.escape-obstacle-hint kbd::before { z-index: -2; background: #8ce7fc; }
+.escape-obstacle-hint kbd::after { z-index: -1; inset: .12em .12em .24em; background: #081b2c; }
 .escape-gap-void { position: absolute; z-index: 4; top: var(--road-top); bottom: 0; background: #000207; box-shadow: inset 0 9px #02060a; }
 .escape-van { z-index: 7; filter: brightness(1.22) drop-shadow(0 5px 0 #020a11); }
 .escape-player { position: absolute; z-index: 9; left: 24%; width: 10.5%; transition: bottom .04s linear; filter: brightness(1.25) drop-shadow(0 5px 0 #020a11); }.escape-player img { position: relative; width: 100%; height: auto; }.escape-player.crouching { width: 11%; filter: brightness(1.25) drop-shadow(0 3px 0 #020a11); }
