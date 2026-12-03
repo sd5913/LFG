@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { useGameLanguage, useGameText } from './use-game-language.js';
 import { publicAsset } from './public-asset.js';
 import './main-menu.css';
+import { playSfx, updateAudioVolumes } from './audio-manager.js';
 
 const asset = name => publicAsset('menu/' + name + '.png');
 const stages = ['pipe', 'museum', 'escape'];
@@ -10,6 +11,10 @@ export function readPreference(key) {
 }
 export function remember(key, value) {
   try { localStorage.setItem('museum-menu-' + key, value); } catch { /* Private browsing */ }
+  if(key==='music'||key==='effects') {
+    window.dispatchEvent(new Event('lfg:volume-change'));
+    document.querySelectorAll('iframe').forEach(frame => {try{frame.contentWindow?.dispatchEvent(new Event('lfg:volume-change'));}catch{}});
+  }
 }
 export function checkpoint() {
   const value = readPreference('stage');
@@ -18,18 +23,6 @@ export function checkpoint() {
 function volume(key) {
   const value = Number(readPreference(key) ?? 65);
   return Number.isFinite(value) ? Math.max(0, Math.min(100, value)) : 65;
-}
-function tone(context, hz, seconds, level) {
-  if (!level || context.state !== 'running') return;
-  const note = context.createOscillator();
-  const gain = context.createGain();
-  const now = context.currentTime;
-  note.frequency.value = hz;
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(0.0001 + level / 3600, now + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + seconds);
-  note.connect(gain).connect(context.destination);
-  note.start(); note.stop(now + seconds);
 }
 export function MainMenu({ onStart }) {
   const t = useGameText();
@@ -40,33 +33,12 @@ export function MainMenu({ onStart }) {
   const [effects, setEffects] = useState(() => volume('effects'));
   const buttons = useRef([]);
   const dialog = useRef(null);
-  const audio = useRef(null);
+  const firstFocus = useRef(true);
+  const lastSlider = useRef({});
+  const lastSliderSound = useRef(0);
   const saved = checkpoint();
   const labels = [t('开始游戏','New Game'), t('继续游戏','Continue'), t('操作说明','How to Play'), t('设置','Settings')];
 
-  useEffect(() => {
-    const activate = () => {
-      if (!window.AudioContext) return;
-      audio.current ??= new AudioContext();
-      audio.current.resume().catch(() => {});
-    };
-    window.addEventListener('pointerdown', activate);
-    window.addEventListener('keydown', activate, true);
-    return () => {
-      window.removeEventListener('pointerdown', activate);
-      window.removeEventListener('keydown', activate, true);
-      audio.current?.close();
-      audio.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    let beat = 0;
-    const melody = [220, 329.63, 392, 293.66, 196, 293.66, 349.23, 261.63];
-    const timer = setInterval(() => {
-      if (audio.current && !document.hidden) tone(audio.current, melody[beat++ % melody.length], 0.65, music * 0.35);
-    }, 680);
-    return () => clearInterval(timer);
-  }, [music]);
   useEffect(() => {
     buttons.current[0]?.focus();
   }, []);
@@ -81,7 +53,7 @@ export function MainMenu({ onStart }) {
     buttons.current[next].focus();
   }
   function activate(i) {
-    if (audio.current) tone(audio.current, 620, 0.12, effects);
+    playSfx(i === 0 ? 'whoosh' : 'click');
     if (i < 2) onStart(i === 0 ? 'pipe' : saved, i === 0);
     else setPanel(i === 2 ? 'help' : 'settings');
   }
@@ -93,7 +65,7 @@ export function MainMenu({ onStart }) {
       <img className="cover-marker" style={{top: (selected * 25 + 10) + '%'}} src={asset('menu_selector')} alt=""/>
       {labels.map((label,i) => <button key={i} ref={el => { buttons.current[i] = el; }} disabled={i === 1 && !saved}
         className={selected === i ? 'chosen' : ''} onPointerEnter={e => { if (e.pointerType === 'mouse' && !e.currentTarget.disabled) e.currentTarget.focus(); }}
-        onFocus={() => select(i)} onClick={() => activate(i)}>{label}
+        onFocus={() => { select(i); if (firstFocus.current) firstFocus.current = false; else playSfx('click', {gain:.48, cooldown:75}); }} onClick={() => activate(i)}>{label}
         <span className="cover-rule"><img src={asset(selected === i ? 'menu_divider_selected' : 'menu_divider')} alt=""/></span>
       </button>)}
     </nav>
@@ -102,9 +74,14 @@ export function MainMenu({ onStart }) {
       {panel === 'help' ? <p>{t('WASD 或方向键移动、爬梯。管道内按空格跳跃或闪避，按 E 操作阀门。在展厅靠近雕像后按空格开始模仿。','Move and climb with WASD or the arrow keys. In the tunnels, press Space to jump or dodge and E to operate a valve. In the gallery, press Space near a statue to imitate its pose.')}</p> : <>
         <label>{t('语言','Language')} <select value={language} onChange={e => chooseLanguage(e.target.value)}><option value="zh-CN">中文</option><option value="en">English</option></select></label>
         {[[t('背景音乐','Music'),'music',music,setMusic],[t('音效','Sound effects'),'effects',effects,setEffects]].map(([label,key,value,set]) =>
-          <label key={key}>{label} <input type="range" min="0" max="100" value={value} onChange={e => {const n = Number(e.target.value); set(n); remember(key,n); if(key === 'effects' && audio.current) tone(audio.current,620,0.1,n);}}/> {value}%</label>)}
+          <label key={key}>{label} <input type="range" min="0" max="100" value={value} onChange={e => {const n = Number(e.target.value); set(n); remember(key,n); updateAudioVolumes();
+            const bucket = Math.floor(n / 10);
+            if(lastSlider.current[key] !== bucket && performance.now() - lastSliderSound.current > 90) {
+              lastSlider.current[key] = bucket; lastSliderSound.current = performance.now();
+              playSfx('click', {gain:.42});
+            }}}/> {value}%</label>)}
       </>}
-      <button onClick={() => dialog.current.close()}>{t('返回主菜单','Back to menu')}</button>
+      <button onClick={() => {playSfx('click'); dialog.current.close();}}>{t('返回主菜单','Back to menu')}</button>
     </dialog>}
   </section></main>;
 }

@@ -4,6 +4,7 @@ import { hasLiveVideo } from './game-camera.js';
 import { GameplayHud } from './gameplay-hud.jsx';
 import { useGameText } from './use-game-language.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import {playSfx} from './audio-manager.js';
 import { analyzeHand, GESTURES, HAND_EDGES } from './hand-gestures.js';
 import { STEPS, UnlockMachine, ROTATION_TARGET_DEGREES } from './unlock-machine.js';
 
@@ -76,6 +77,7 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
   const completedRef = useRef(false);
   const [scanning, setScanning] = useState(false);
   const [unlockPhase, setUnlockPhase] = useState('challenge');
+  const dialSoundPlayed = useRef(false);
   const [status, setStatus] = useState(['摄像头未开启', 'Camera off']);
   const [message, setMessage] = useState(['依次完成四个手势。', 'Complete the four gestures.']);
   const [snapshot, setSnapshot] = useState(() => machineRef.current.snapshot());
@@ -165,12 +167,20 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
           }) : null;
           gestureRef.current = result?.gesture ?? GESTURES.NONE; angleRef.current = result?.angle ?? null;
           if (landmarks) lastSeenRef.current = now;
+          const previousStep=machineRef.current.stepIndex;
           const machineSnapshot = machineRef.current.update({ gesture: gestureRef.current, angle: angleRef.current, now: gameNow() });
+          if(machineSnapshot.stepIndex>previousStep && !machineSnapshot.unlocked) playSfx('poseMatched',{gain:.60,cooldown:180});
+          if(machineSnapshot.stepIndex===3 && machineSnapshot.rotationDegrees>=6 && !dialSoundPlayed.current){
+            dialSoundPlayed.current=true;playSfx('valveSustain',{gain:.23,rate:1.25});
+          }
           const expected = machineSnapshot.stepIndex === 3 ? GESTURES.FIST : STEPS[Math.min(machineSnapshot.stepIndex, 3)].id;
           drawSkeleton(canvasRef.current, landmarks, gestureRef.current === expected && !machineSnapshot.unlocked);
           setLastGesture(gestureRef.current); setSnapshot(machineSnapshot);
           if (machineSnapshot.unlocked && !completedRef.current) {
             completedRef.current = true;
+            // One lock release, followed by original approved 8-bit treasure fanfare.
+            playSfx('treasureUnlock',{gain:.84});
+            gameTimeout(()=>playSfx('treasureVictory',{gain:.78}),420);
             releaseSensor();
             setScanning(false);
             setStatus(['宝箱已解锁', 'Chest unlocked']);
@@ -188,7 +198,7 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
 
   const reset = () => {
     if (unlockPhase !== 'challenge') return;
-    machineRef.current.reset(); setSnapshot(machineRef.current.snapshot()); gestureRef.current = GESTURES.NONE; setLastGesture(GESTURES.NONE); setMessage(scanning ? ['请从第一个手势开始解锁。', 'Start again from the first gesture.'] : ['依次完成四个手势。', 'Complete the four gestures.']);
+    dialSoundPlayed.current=false; machineRef.current.reset(); setSnapshot(machineRef.current.snapshot()); gestureRef.current = GESTURES.NONE; setLastGesture(GESTURES.NONE); setMessage(scanning ? ['请从第一个手势开始解锁。', 'Start again from the first gesture.'] : ['依次完成四个手势。', 'Complete the four gestures.']);
   };
   const current = Math.min(snapshot.stepIndex, 3);
   const step = STEPS[current];

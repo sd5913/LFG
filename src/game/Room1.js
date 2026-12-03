@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import {playSfx} from '../audio-manager.js';
 import { BACKGROUND, DISPLAY_CASES, EXHIBIT_HIGHLIGHT_ART, GAME, GUARD, GUARD_ART, GALLERY_GUARDS, HUD_HEIGHT, OBSTACLES, PLAYER, PLAYER_ART, PLAYER_JUMP_ART, PLANTS, PLANT_FOREGROUND, ROOM_SCALE, SCENERY, SCULPTURE_ART, TREASURE_DISPLAY, WALKABLE, roomPoint } from './config.js';
 import { galleryAlertRate } from './gallery-guards.js';
 import { KEY_DIRECTIONS, movementIntent } from './movement.js';
@@ -18,6 +19,8 @@ export default class Room1 extends Phaser.Scene {
     this.failedAssets = [];
     this.alertLevel = Phaser.Math.Clamp(resumeState?.alertLevel ?? 0, 0, 100);
     this.gameOver = false;
+    this._audioWasMoving = false;
+    this._lastPhysicalX = null; this._lastPhysicalY = null;
   }
 
   preload() {
@@ -345,6 +348,7 @@ export default class Room1 extends Phaser.Scene {
     }
     const visible = this.playerInGuardVision(npc);
     if (visible) {
+      if(npc.mode!=='chase') playSfx('guardDetected',{gain:.83,cooldown:4300});
       npc.mode = 'chase';
     }
     const target = npc.mode === 'chase' ? this.player : npc.target;
@@ -494,6 +498,11 @@ export default class Room1 extends Phaser.Scene {
   update(time, delta) {
     if (!this.player || this.gameOver || this.enteringGallery) return;
     const input = movementIntent(this.pressed, this.pressOrder, PLAYER.speed, this.facing);
+    const physical = this._lastPhysicalX !== null &&
+      Math.hypot(this.player.x - this._lastPhysicalX, this.player.y - this._lastPhysicalY) > .12;
+    if(physical&&!this._audioWasMoving)playSfx('sneakySteps',{gain:.63,cooldown:180});
+    this._audioWasMoving=physical;
+    this._lastPhysicalX=this.player.x;this._lastPhysicalY=this.player.y;
     this.player.setVelocity(input.vx, input.vy);
     if (input.facing !== this.facing) {
       this.facing = input.facing;

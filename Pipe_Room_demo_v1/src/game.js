@@ -1,4 +1,5 @@
 import { installFramePause, isGamePaused, gameNow } from '../../src/game-pause.js';
+import {playSfx, startSfxLoop, stopSfxLoop} from '../../src/audio-manager.js';
 installFramePause();
 import { createFrameLocale } from '../../src/game-locale.js';
 import { GAME_CAMERA_EVENT, requestGameCamera, stopGameCamera } from '../../src/game-camera.js';
@@ -36,6 +37,9 @@ const state={
 };
 let audio;const worldLayer=document.createElement('canvas');worldLayer.width=WIDTH;worldLayer.height=HEIGHT;const worldCtx=worldLayer.getContext('2d');
 let foregroundLayer;
+let wasPhysicallyMoving = false;
+const steamWasActive = new Map();
+let valveGestureTurning = false;
 const MP_VERSION='0.10.14';
 const MP_ROOT=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
 const HAND_MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
@@ -79,11 +83,14 @@ window.addEventListener('keydown',e=>{
  const k=e.code;
  if(e.target===$('retry-pipe')&&(k==='Space'||k==='Enter'))return;
  if(['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Space','Enter','KeyW','KeyA','KeyS','KeyD','KeyE','Escape'].includes(k))e.preventDefault();
- if(state.modalValve){if(k==='Escape')closeValve();if(k==='Enter'&&!state.simHeld){state.simHeld=true;state.keydownSimAt=gameNow();}return;}
+ if(state.modalValve){if(k==='Escape')closeValve();if(k==='Enter'&&!state.simHeld){
+   state.simHeld=true;state.keydownSimAt=gameNow();playSfx('valveIntro',{gain:.82});
+   startSfxLoop('valveTurn','valveSustain',{gain:.32});
+  }return;}
  if(k==='KeyR'&&!e.repeat){restart();return;}
  keys.add(k);if(k==='Space'&&!e.repeat)startJump();if(k==='KeyE'&&!e.repeat)openNearbyValve();
 });
-window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Enter')state.simHeld=false;});
+window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Enter'){state.simHeld=false;stopSfxLoop('valveTurn');}});
 window.addEventListener('blur',()=>{keys.clear();state.simHeld=false;state.jumpQueued=false;});
 window.addEventListener('lfg:pause-change',()=>{keys.clear();state.simHeld=false;state.jumpQueued=false;});
 document.querySelectorAll('[data-key]').forEach(el=>{const k=el.dataset.key;el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointerInput(k,true);});for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,()=>pointerInput(k,false));});
@@ -91,7 +98,7 @@ function restart(){
  keys.clear();$('pipe-caught').hidden=true;
  state.s=0;state.jump=null;state.jumpQueued=false;state.opened={left:false,right:false};state.passed=new Set();state.retries=0;state.running=true;state.started=false;
  state.elapsed=0;state.playerStatus='idle';state.lastInput='right';state.crawlClock=0;state.hurtTimer=0;state.hurtBy=null;state.failedGap=null;state.guardAlert=0;state.biteTotal=0;
- state.rats=[];state.ratId=0;state.nextRatSpawn=ratSpawnDelay();state.valveModes={};toast('重新开始：沿下水管道潜入！', 'Restarted. Follow the pipes into the museum!');
+ state.rats=[];state.ratId=0;state.nextRatSpawn=ratSpawnDelay();state.valveModes={};wasPhysicallyMoving=false;steamWasActive.clear();toast('重新开始：沿下水管道潜入！', 'Restarted. Follow the pipes into the museum!');
 }
 function startJump(){
  if(!state.running||state.modalValve||state.hurtTimer>0)return;
@@ -99,10 +106,11 @@ function startJump(){
   if(state.jump>=JUMP_DURATION-LANDING_INPUT_WINDOW)state.jumpQueued=true;
   return;
  }
- state.jump=0;state.playerStatus='jump';sound(560,.10,'triangle');
+ state.jump=0;state.playerStatus='jump';sound(560,.10,'triangle'); // Existing approved game jump cue, reused by Level 3.
 }
 function takeDamage(source){
  state.guardAlert=Math.min(MAX_ALERT,state.guardAlert+DAMAGE_ALERT);
+ playSfx('wrong',{gain:.55,cooldown:450});
  state.hurtTimer=HURT_SECONDS;state.hurtBy=source;state.jump=null;state.jumpQueued=false;state.playerStatus='hurt';
  if(source==='rat'){
   state.failedGap=hazardAt(state.s,CRAWL_BODY_WIDTH);
@@ -115,6 +123,7 @@ function takeDamage(source){
  }
 }
 function finishCaught(){
+ stopSfxLoop('valveTurn');
  state.running=false;keys.clear();sound(120,.26,'sawtooth');
  $('pipe-caught').hidden=false;
  $('retry-pipe').focus();
@@ -140,17 +149,18 @@ function stopHandCamera(){
  valveView.setCamera('off');
  $('camera-start').disabled=false;$('camera-stop').disabled=true;
 }
-function closeValve(){const had=state.modalValve;state.modalValve=null;state.simHeld=false;state.keydownSimAt=null;$('valve-modal').hidden=true;stopHandCamera();if(had&&!state.opened[had.id])toast('阀门尚未开启，可以随时再试。', 'The valve is still locked. You can try again.');}
+function closeValve(){stopSfxLoop('valveTurn');valveGestureTurning=false;const had=state.modalValve;state.modalValve=null;state.simHeld=false;state.keydownSimAt=null;$('valve-modal').hidden=true;stopHandCamera();if(had&&!state.opened[had.id])toast('阀门尚未开启，可以随时再试。', 'The valve is still locked. You can try again.');}
 function finishValve(mode){
  const valve=state.modalValve;if(!valve||state.opened[valve.id])return;
  state.opened[valve.id]=true;state.valveModes[valve.id]=mode;
+ stopSfxLoop('valveTurn');playSfx('valveRelease',{gain:.8});
  sound(760,.16);setTimeout(()=>sound(1070,.18),150);
  toast(`${valve.name}已开启 · 继续前进`, `${valve.nameEn} opened · Keep moving`);
  closeValve();
  window.dispatchEvent(new CustomEvent('lfg:pipe-valve-opened',{detail:{valveId:valve.id,source:mode}}));
 }
 function finishLevel(){
- if(!state.running)return;state.running=false;state.s=TOTAL_LENGTH;keys.clear();state.rats=[];
+ if(!state.running)return;stopSfxLoop('valveTurn');state.running=false;state.s=TOTAL_LENGTH;keys.clear();state.rats=[];
  const detail={timeSeconds:+state.elapsed.toFixed(1),retries:state.retries,valves:state.valveModes,steamCleared:state.passed.size,ratBites:state.biteTotal};
  window.dispatchEvent(new CustomEvent('lfg:pipe-room-complete',{detail}));
  if(EMBEDDED)window.parent.postMessage({type:'lfg:pipe-room-complete',detail},window.location.origin);
@@ -165,6 +175,9 @@ function updateRats(dt){
  if(!state.started)return;
  for(const rat of state.rats){
   rat.s=Math.max(0,rat.s-RAT_SPEED*dt);
+  if(!rat.warned && Math.abs(rat.s-state.s)<240){
+    rat.warned=true;playSfx('rat',{gain:.75,cooldown:350});
+  }
   if(state.hurtTimer<=0&&ratCanBite(state.s,rat.s,state.jump??-1))takeDamage('rat');
  }
  state.rats=state.rats.filter(rat=>rat.s>0);
@@ -188,6 +201,14 @@ function updateGame(dt,now){
  }
  const dir=keyDirection(keys),motion=movementForKey(state.s,dir);
  const prev=state.s;
+ // Play steam only at an active burst onset close enough to the thief;
+ // not every frame or for distant hazards.
+ for (const h of HAZARDS) {
+   const isActive=steamState(h,state.elapsed).active && Math.abs(state.s-h.center)<420;
+   const before=steamWasActive.get(h.id) ?? false;
+   if(isActive && !before && Math.abs(state.s-h.center)<420) playSfx('steam',{gain:.42,cooldown:1800});
+   steamWasActive.set(h.id,isActive);
+ }
  let target=prev;
  if(motion.delta!==0){
   state.started=true;
@@ -204,6 +225,12 @@ function updateGame(dt,now){
  const landed=nextJumpTime!==null&&nextJumpTime>=JUMP_DURATION;
  const move=resolveSteamMove(prev,target,CRAWL_BODY_WIDTH,nextJumpTime!==null&&!landed,state.elapsed,state.failedGap);
  state.s=move.s;state.failedGap=move.failedGap;
+ const physicallyMoving=Math.abs(state.s-prev)>0.001;
+ if(physicallyMoving && !wasPhysicallyMoving) {
+   const vertical=['up','down'].includes(motion.segment?.forward);
+   playSfx(vertical?'ladder':'crawl',{gain:vertical?.67:.59,cooldown:120});
+ }
+ wasPhysicallyMoving=physicallyMoving;
  if(move.hit){takeDamage(move.hit);updateRats(dt);return;}
  for(const h of HAZARDS){if(prev<h.opening[1]+24&&state.s>=h.opening[1]+24)state.passed.add(h.id);}
  state.jump=landed?null:nextJumpTime;
@@ -335,6 +362,10 @@ function updateCamera(now){
   const result=state.handModel.detectForVideo(video,now);
   const points=result.landmarks?.[0]??null;
   const gesture=state.handSeq.update(points,now);
+  const turnActive=gesture.phase==='turn' && !gesture.done && gesture.fist;
+  if(turnActive&&!valveGestureTurning){playSfx('valveIntro',{gain:.8});startSfxLoop('valveTurn','valveSustain',{gain:.33});}
+  if(!turnActive&&valveGestureTurning)stopSfxLoop('valveTurn');
+  valveGestureTurning=turnActive;
   valveView.renderGesture(gesture,points,video,state.handSeq.base);
   if(gesture.done)finishValve('camera');
  }catch(error){

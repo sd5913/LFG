@@ -1,0 +1,43 @@
+{
+  "game_source": "LFG-music (1).zip",
+  "audio_source": {
+    "bgm/menu.mp3": "LFG_Main_Menu_BGM_Two_Directions_v1/A_Sneaky_Jazz_Retro_Menu_v1_PREVIEW.mp3",
+    "bgm/pipe.mp3": "LFG_Pipe_Room_V10_Melodic_Sneak_PREVIEW(1).mp3",
+    "bgm/museum.mp3": "LFG_Gallery_V3_Shadow_Patrol_PREVIEW(1).mp3",
+    "bgm/street.mp3": "LFG_StreetEscape_CD_V2_2_PREVIEW(1).mp3",
+    "ui/click.wav": "LFG_Menu_Mechanical_Click_v2_Crisper/Menu_Click_A_Typewriter_Tap_v2_SINGLE.wav",
+    "ui/newgame_whoosh.wav": "427823__kinoton__whoosh-1.wav",
+    "ui/stage_clear.wav": "LFG_Level1_Complete_A_v5_Quick_Victory/Level1_Complete_A_v5_SINGLE.wav",
+    "ui/wrong.wav": "LFG_PipeRoom_Guard_Alert_B_v3_Single_Der/Guard_Alert_B_v3_Single_Der.wav",
+    "pipe/crawl.wav": "LFG_PipeRoom_Pipe_Crawling_v8_Clear_Metal_Tap/Pipe_Crawling_v8_Clear_Metal_Tap_SINGLE.wav",
+    "pipe/ladder.wav": "LFG_PipeRoom_Ladder_Climbing_v8_Damped_Steel/Ladder_Climbing_v8_SINGLE.wav",
+    "pipe/rat.wav": "LFG_PipeRoom_Rat_Squeak_v4_Attack_Ji/Rat_Squeak_v4_Attack_Ji_SINGLE.wav",
+    "pipe/steam_FALLBACK.wav": "LFG_PipeRoom_Steam_SFX/Steam_One_Long_Two_Short_One_Medium.wav",
+    "museum/guard_detected.wav": "LFG_Level2_Guard_Detected_v3_1_Faster/L2_Guard_Detected_v3_1_SINGLE.wav",
+    "museum/sneaky_steps.wav": "LFG_Level2_Sneaky_Footsteps_v5_3_Three_Steps/Sneaky_Footsteps_v5_3_THREE_STEPS_SINGLE.wav",
+    "museum/pose_matched.wav": "LFG_Level2_Pose_Correct_v3_1_Play_Once/A_Pose_Matched_ONCE.wav",
+    "museum/pose_success.wav": "LFG_Level2_Pose_Correct_v3_1_Play_Once/B_Pose_Success_ONCE.wav",
+    "museum/treasure_unlock.wav": "LFG_Level2_Treasure_Unlock_v4_3_1point5x_Then_Chest_Success/Treasure_Unlock_v4_3_KaDa_1p5x_SINGLE.wav",
+    "museum/treasure_victory.wav": "840821__silverillusionist__victory-fanfare-8-bit-flag-2.wav",
+    "museum/pose_scan_original.wav": "872661__heyheytheree__scan-sci-fi-ui-sfx-free.wav",
+    "street/hit.wav": "LFG_Level3_Obstacle_Hit_v2_Heavier/L3_Obstacle_Hit_v2_Heavier_SINGLE.wav",
+    "street/fall.wav": "LFG_Level3_Obstacle_Hit_and_Gap_Fall_v1/L3_Gap_Fall_v1_SINGLE.wav",
+    "street/rps_count.wav": "LFG_Level3_RPS_Essential_v1/RPS_Countdown_Tick_SINGLE.wav",
+    "street/rps_reveal.wav": "LFG_RPS_Gesture_Reveal_Slot_Single_v2/RPS_Gesture_Reveal_Single_v2.wav",
+    "street/rps_tie.wav": "LFG_Level3_RPS_Essential_v1/RPS_Round_Tie_SINGLE.wav",
+    "street/rps_win.wav": "LFG_Level2_Pose_Correct_v3_1_Play_Once/B_Pose_Success_ONCE.wav",
+    "street/rps_lose.wav": "LFG_PipeRoom_Guard_Alert_B_v3_Single_Der/Guard_Alert_B_v3_Single_Der.wav",
+    "cutscene/van_7s.wav": "LFG_Getaway_Van_v2_Running_Door_Engine/Getaway_v2_7s_SYNCED.wav"
+  },
+  "approved_valve_v5": "Valve_v5_Interactive_SFX_Pack.zip / intro, sustain, release",
+  "scanner": "original 872661__heyheytheree__scan-sci-fi-ui-sfx-free.wav forward and reversed, version A",
+  "bgm_status": {
+    "menu": "A v1 selected (real file)",
+    "pipe": "v10 — selected final file uploaded",
+    "museum": "v3 — selected final file uploaded",
+    "street": "v2.2 — selected final file uploaded"
+  },
+  "steam_status": "TEMPORARY nearest available steam pattern; selected long-short-long-short v3 source NOT FOUND",
+  "excluded": "Opening_BGM_v1, experimental menu clicks, rejected SFX revisions not included.",
+  "audio_source_update": "2026-12-03: user uploaded selected MP3s, no temporary BGM remains"
+}

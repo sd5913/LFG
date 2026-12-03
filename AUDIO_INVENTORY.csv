@@ -1,0 +1,33 @@
+﻿Game audio path,Source file / version,Review status,Duration seconds,File size KiB
+bgm/menu.mp3,LFG_Main_Menu_BGM_Two_Directions_v1/A_Sneaky_Jazz_Retro_Menu_v1_PREVIEW.mp3,SELECTED_A_v1,17.143,390
+bgm/pipe.mp3,LFG_Pipe_Room_V10_Melodic_Sneak_PREVIEW(1).mp3,FINAL_SELECTED_V10,37.296,875
+bgm/museum.mp3,LFG_Gallery_V3_Shadow_Patrol_PREVIEW(1).mp3,FINAL_SELECTED_V3,43.452,1019
+bgm/street.mp3,LFG_StreetEscape_CD_V2_2_PREVIEW(1).mp3,FINAL_SELECTED_V2_2,40.14,942
+ui/click.wav,LFG_Menu_Mechanical_Click_v2_Crisper/Menu_Click_A_Typewriter_Tap_v2_SINGLE.wav,CONFIRMED,0.135,13
+ui/newgame_whoosh.wav,427823__kinoton__whoosh-1.wav,CONFIRMED,0.8,251
+ui/stage_clear.wav,LFG_Level1_Complete_A_v5_Quick_Victory/Level1_Complete_A_v5_SINGLE.wav,CONFIRMED,2.883,270
+ui/wrong.wav,LFG_PipeRoom_Guard_Alert_B_v3_Single_Der/Guard_Alert_B_v3_Single_Der.wav,CONFIRMED,0.48,45
+pipe/crawl.wav,LFG_PipeRoom_Pipe_Crawling_v8_Clear_Metal_Tap/Pipe_Crawling_v8_Clear_Metal_Tap_SINGLE.wav,CONFIRMED,0.61,53
+pipe/ladder.wav,LFG_PipeRoom_Ladder_Climbing_v8_Damped_Steel/Ladder_Climbing_v8_SINGLE.wav,CONFIRMED,0.78,67
+pipe/rat.wav,LFG_PipeRoom_Rat_Squeak_v4_Attack_Ji/Rat_Squeak_v4_Attack_Ji_SINGLE.wav,CONFIRMED,0.245,23
+pipe/steam_FALLBACK.wav,LFG_PipeRoom_Steam_SFX/Steam_One_Long_Two_Short_One_Medium.wav,TEMP_FALLBACK,2.7,233
+museum/guard_detected.wav,LFG_Level2_Guard_Detected_v3_1_Faster/L2_Guard_Detected_v3_1_SINGLE.wav,CONFIRMED,0.883,166
+museum/sneaky_steps.wav,LFG_Level2_Sneaky_Footsteps_v5_3_Three_Steps/Sneaky_Footsteps_v5_3_THREE_STEPS_SINGLE.wav,CONFIRMED,0.72,68
+museum/pose_matched.wav,LFG_Level2_Pose_Correct_v3_1_Play_Once/A_Pose_Matched_ONCE.wav,CONFIRMED,0.32,30
+museum/pose_success.wav,LFG_Level2_Pose_Correct_v3_1_Play_Once/B_Pose_Success_ONCE.wav,CONFIRMED,0.43,40
+museum/treasure_unlock.wav,LFG_Level2_Treasure_Unlock_v4_3_1point5x_Then_Chest_Success/Treasure_Unlock_v4_3_KaDa_1p5x_SINGLE.wav,CONFIRMED,0.373,64
+museum/treasure_victory.wav,840821__silverillusionist__victory-fanfare-8-bit-flag-2.wav,CONFIRMED,3.31,1141
+museum/pose_scan_original.wav,872661__heyheytheree__scan-sci-fi-ui-sfx-free.wav,CONFIRMED,1.05,90
+street/hit.wav,LFG_Level3_Obstacle_Hit_v2_Heavier/L3_Obstacle_Hit_v2_Heavier_SINGLE.wav,CONFIRMED,0.48,45
+street/fall.wav,LFG_Level3_Obstacle_Hit_and_Gap_Fall_v1/L3_Gap_Fall_v1_SINGLE.wav,CONFIRMED,0.79,74
+street/rps_count.wav,LFG_Level3_RPS_Essential_v1/RPS_Countdown_Tick_SINGLE.wav,CONFIRMED,0.12,11
+street/rps_reveal.wav,LFG_RPS_Gesture_Reveal_Slot_Single_v2/RPS_Gesture_Reveal_Single_v2.wav,CONFIRMED,0.283,49
+street/rps_tie.wav,LFG_Level3_RPS_Essential_v1/RPS_Round_Tie_SINGLE.wav,CONFIRMED,0.4,38
+street/rps_win.wav,LFG_Level2_Pose_Correct_v3_1_Play_Once/B_Pose_Success_ONCE.wav,CONFIRMED,0.43,40
+street/rps_lose.wav,LFG_PipeRoom_Guard_Alert_B_v3_Single_Der/Guard_Alert_B_v3_Single_Der.wav,CONFIRMED,0.48,45
+cutscene/van_7s.wav,LFG_Getaway_Van_v2_Running_Door_Engine/Getaway_v2_7s_SYNCED.wav,CONFIRMED,7.0,1313
+pipe/valve_intro.wav,Interactive v5 approved / scan A chosen / first-level jump synth reused,CONFIRMED_OR_DERIVED,0.92,86
+pipe/valve_sustain.wav,Interactive v5 approved / scan A chosen / first-level jump synth reused,CONFIRMED_OR_DERIVED,1.1,103
+pipe/valve_release.wav,Interactive v5 approved / scan A chosen / first-level jump synth reused,CONFIRMED_OR_DERIVED,1.58,148
+museum/pose_scan_forward_reverse_A.wav,Interactive v5 approved / scan A chosen / first-level jump synth reused,CONFIRMED_OR_DERIVED,2.1,181
+ui/shared_jump_from_pipe_synth.wav,Interactive v5 approved / scan A chosen / first-level jump synth reused,CONFIRMED_OR_DERIVED,0.125,12

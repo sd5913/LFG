@@ -1,4 +1,5 @@
 import { installFramePause, isGamePaused, gameTimeout, gameInterval } from '../src/game-pause.js';
+import {playSfx} from '../src/audio-manager.js';
 installFramePause();
 import { createFrameLocale } from '../src/game-locale.js';
 import { GAME_CAMERA_EVENT, hasLiveVideo, requestGameCamera, stopGameCamera } from '../src/game-camera.js';
@@ -111,9 +112,11 @@ function renderScore(){
   document.querySelectorAll('#round-marks b').forEach((el,i)=>{el.textContent=state.history[i]==='win'?'✓':state.history[i]==='lose'?'×':state.history[i]==='tie'?'—':i+1;el.className=state.history[i]||''});
 }
 function reveal(player, police){
+  playSfx('rpsReveal',{gain:.74,cooldown:180});
   if(!player){setText('count', '？');$('count').className='count outcome-lose';setText('phase', '没有识别到石头、剪刀或布', 'No rock, paper or scissors detected');setResult('本回合未出拳，请再试一次', 'No gesture this round. Try again.', 'lose');setText('retry', '重试本回合', 'Retry round');$('retry').hidden=false;return}
   showPoliceGesture(police);showPlayerGesture(player);setText('phase', '');
   const outcome=police===player?'tie':beats[player]===police?'win':'lose';
+  gameTimeout(()=>playSfx(outcome==='win'?'rpsWin':outcome==='lose'?'rpsLose':'rpsTie',{gain:.75}),180);
   const outcomes={win:['胜利！','WIN'],lose:['失败！','LOSS'],tie:['平局！','TIE']};
   setText('count', ...outcomes[outcome]);
   $('count').className=`count outcome-${outcome}`;
@@ -157,6 +160,7 @@ function countdown(){
   const gestures=['rock','paper','scissors'];
   const police = gestures[Math.floor(Math.random() * gestures.length)];
   $('retry').hidden=true;$('start').hidden=true;$('demo').hidden=true;
+  playSfx('rpsCount',{gain:.68,cooldown:240});
   showPoliceGesture(null);showPlayerGesture(null);$('count').className='count';setText('count', n);
   const spin=()=>highlightCountdownGesture(gestures[spinIndex++%gestures.length]);
   spin();
@@ -165,6 +169,7 @@ function countdown(){
   state.timer = gameInterval(() => {
     n--;
     if (n > 0) {
+      playSfx('rpsCount',{gain:.68,cooldown:240});
       setText('count', n);
       $('count').classList.remove('tick');
       void $('count').offsetWidth;

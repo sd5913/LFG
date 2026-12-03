@@ -1,3 +1,5 @@
+> **LFG AUDIO DEMO:** This checkout includes the team's integrated audio demo. Follow [中文运行与 GitHub 指南](HOW_TO_RUN_中文.md). See [audio credits](AUDIO_CREDITS.md) and [inventory](AUDIO_INVENTORY.csv). Three final BGM originals (v10/v3/v2.2) are still missing, so these three tracks are temporary.
+
 # Museum Heist
 
 A pixel-art stealth game with gesture controls. Sneak into the museum through the ventilation tunnels, evade the guard by posing like the statues, unlock the treasure chest with hand gestures, and make it to the getaway van.

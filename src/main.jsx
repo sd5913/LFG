@@ -1,4 +1,5 @@
 import { publicAsset } from './public-asset.js';
+import { playSfx, startBgm, stopBgm, duckBgm } from './audio-manager.js';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import Phaser from 'phaser';
@@ -38,7 +39,11 @@ function PipeRoom({ onComplete }) {
   useEffect(() => {
     const receivePipeMessage = (event) => {
       if (event.origin !== window.location.origin || event.source !== frameRef.current?.contentWindow) return;
-      if (event.data?.type === 'lfg:pipe-room-complete') onComplete();
+      if (event.data?.type === 'lfg:pipe-room-complete') {
+        playSfx('stageClear'); duckBgm(.18);
+        window.setTimeout(() => duckBgm(1), 2900);
+        onComplete();
+      }
       if (event.data?.type === 'lfg:pipe-room-alert' && Number.isFinite(event.data.alertLevel)) {
         setAlertLevel(Math.min(100, Math.max(0, event.data.alertLevel)));
       }
@@ -155,14 +160,24 @@ function App() {
     if (!menuOpen) remember('stage', stage === 'museum-exit' ? 'escape' : stage);
   }, [menuOpen, stage]);
   const [opening, setOpening] = useState(false);
+  // One shared BGM for the entire React game (not one overlapping player per stage).
+  useEffect(() => {
+    if (menuOpen && !opening) startBgm('menu');
+    else if (opening || stage === 'museum-exit') stopBgm();
+    else if (stage === 'pipe') startBgm('pipe');
+    else if (stage === 'museum') startBgm('museum');
+    else if (stage === 'escape') startBgm('street');
+  }, [menuOpen, opening, stage]);
   const paused = useGamePaused();
   const priorFocus = useRef(null);
   const pause = useCallback(() => {
+    playSfx('click', {gain:.65});
     priorFocus.current = document.activeElement;
     setGamePaused(true);
   }, []);
   const resume = useCallback(() => {
     setGamePaused(false);
+    playSfx('click', {gain:.65});
     requestAnimationFrame(() => {
       const target = priorFocus.current;
       if (target?.isConnected) target.focus();
@@ -228,6 +243,8 @@ function App() {
   }, [enterMuseum]);
 
   const startMuseumExit = useCallback(() => {
+    // Stage-clear cue is shared across all three levels, once after treasure fanfare.
+    playSfx('stageClear', {gain:.64,cooldown:1200});
     setResumeState((previous) => previous ? { ...previous, treasureUnlocked: true } : previous);
     setTreasureUnlockActive(false);
     setStage('museum-exit');

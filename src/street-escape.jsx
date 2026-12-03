@@ -1,4 +1,5 @@
 import { isGamePaused, gameNow, gameTimeout } from './game-pause.js';
+import {playSfx,duckBgm,stopBgm} from './audio-manager.js';
 import { publicAsset } from './public-asset.js';
 import { useFrameCamera, useGameCamera } from './use-game-camera.js';
 import { Cutscene } from './cutscene.jsx';
@@ -175,6 +176,17 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
     return () => clearInterval(timer);
   }, [view.phase, runId]);
   const inChallenge = view.phase === 'challenge';
+  // Keep the original Level 3 BGM running through RPS, but reduce its level.
+  useEffect(() => {
+    duckBgm(inChallenge ? .65 : 1);
+    return () => duckBgm(1);
+  }, [inChallenge]);
+  useEffect(() => {
+    if (view.phase === 'complete') stopBgm();
+  }, [view.phase]);
+  useEffect(() => {
+    if (endingFinished) playSfx('stageClear',{gain:.83});
+  }, [endingFinished]);
   const syncChallengeCamera = useFrameCamera(challengeRef, inChallenge);
 
   useEffect(() => {
@@ -227,7 +239,7 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
       if (isSpaceInput(event)) {
         if (event.target instanceof HTMLButtonElement) return;
         event.preventDefault();
-        if (running && allowsStreetJump(heldRef.current, event.repeat)) runtime.jump = jumpOnSpacePress(runtime);
+        if (running && allowsStreetJump(heldRef.current, event.repeat)) {runtime.jump = jumpOnSpacePress(runtime);playSfx('sharedJump',{gain:.80,cooldown:75});}
       }
       if (isControlInput(event) && !event.repeat) {
         event.preventDefault();
@@ -299,7 +311,9 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
             if (collision.kind === 'gap') {
               if (fallsIntoStreetGap(collision, groundStartX, runtime.x, runtime.jump !== null)) {
                 // A fall costs one heart and returns the thief to the nearest approach lip.
-                if (recoverFromStreetObstacle(runtime, collision) && runtime.health > 0) {
+                const tookFallDamage = recoverFromStreetObstacle(runtime, collision);
+                if (tookFallDamage) playSfx('gapFall',{gain:.85,cooldown:450});
+                if (tookFallDamage && runtime.health > 0) {
                   runtime.x = groundStartX >= collision.x + collision.width
                     ? collision.x + collision.width + 8 : collision.x - 8;
                   held.crouchOnLanding = false;
@@ -312,7 +326,7 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
             if (collision === runtime.hitObstacle || !overlapsStreetObstacle(runtime.x, collision)) continue;
             const cleared = collision.kind === 'barrier' ? -runtime.y > 50 : runtime.crouching;
             if (!cleared) {
-              recoverFromStreetObstacle(runtime, collision);
+              if (recoverFromStreetObstacle(runtime, collision)) playSfx('obstacleHit',{gain:.90,cooldown:450});
               held.crouchOnLanding = false;
               held.crouchUntil = 0;
               break;

@@ -1,4 +1,5 @@
 import { isGamePaused, gameNow } from './game-pause.js';
+import {playSfx,startSfxLoop,stopSfxLoop} from './audio-manager.js';
 import { publicAsset } from './public-asset.js';
 import { hasLiveVideo } from './game-camera.js';
 import { GameplayHud } from './gameplay-hud.jsx';
@@ -221,6 +222,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
   const [status, setStatus] = useState(['准备开始扫描', 'Ready to scan']);
   const [error, setError] = useState(false);
   const [scanSeconds, setScanSeconds] = useState(20);
+  const audioMatchedRef = useRef(false);
 
   const detectFrame = useCallback(() => {
     const video = videoRef.current;
@@ -244,11 +246,13 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
       setScanSeconds((current) => current === nextSecond ? current : nextSecond);
       if (elapsed >= SCAN_DURATION_MS) {
         cancelAnimationFrame(animationFrameRef.current);
+        stopSfxLoop('poseScanner');playSfx('wrong',{gain:.75});
         setStatus(['扫描超时，你被捕了。', 'Time ran out. You were caught.']);
         onCompleteRef.current?.({ exhibitId, success: false, reason: 'timeout' });
         return;
       }
       if (matching) {
+        if(!audioMatchedRef.current){playSfx('poseMatched',{gain:.65});audioMatchedRef.current=true;}
         lastMatchedAtRef.current = now;
         holdStartedAtRef.current ??= now;
         const progress = Math.min(100, ((now - holdStartedAtRef.current) / HOLD_DURATION_MS) * 100);
@@ -256,6 +260,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
         setStatus(POSE_MATCHED);
         if (progress >= 100) {
           cancelAnimationFrame(animationFrameRef.current);
+          stopSfxLoop('poseScanner');playSfx('poseSuccess',{gain:.85});
           setStatus(['伪装成功！正在返回展厅…', 'Disguise successful. Returning to the gallery…']);
           onCompleteRef.current?.({ exhibitId, success: true });
           return;
@@ -266,6 +271,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
           setStatus(POSE_JITTER);
         } else {
           holdStartedAtRef.current = null;
+          audioMatchedRef.current = false;
           if (lastProgressRef.current) setHoldProgress(0);
           lastProgressRef.current = 0;
           setStatus(landmarks ? target.matchHint : POSE_NOT_FOUND);
@@ -297,6 +303,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
       video.srcObject = null;
       landmarkerRef.current?.close();
       landmarkerRef.current = null;
+      stopSfxLoop('poseScanner');
     };
     async function startScanner() {
       setStatus(['正在连接扫描器…', 'Connecting to the scanner…']);
@@ -318,6 +325,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
         lastVideoTimeRef.current = -1;
         actionStartedAtRef.current = gameNow() - elapsedRef.current;
         setIsRunning(true);
+        startSfxLoop('poseScanner','poseScan',{gain:.38});
         setStatus(['扫描灯靠近 · 模仿目标姿势', 'Scan light approaching · Match the target pose']);
         animationFrameRef.current = requestAnimationFrame(detectFrame);
       } catch {
