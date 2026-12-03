@@ -5,7 +5,7 @@ export const GESTURES = Object.freeze({
 // Normalised, deliberately forgiving hand-shape thresholds. They keep the
 // unlock approachable with webcam depth changes while still separating steps.
 export const DEFAULT_THRESHOLDS = Object.freeze({
-  pinch: 0.46, pinchIndex: 1.0, pointExtend: 1.4, otherCurl: 1.8, fistCurl: 1.8, fistIndex: 1.3,
+  pinch: 0.52, pinchIndex: 1.0, pointExtend: 1.34, otherCurl: 1.9, fistCurl: 1.9, fistIndex: 1.33,
 });
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -24,7 +24,7 @@ export function analyzeHand(landmarks, thresholds = {}, { aspectRatio = 1, rotat
   };
   const curledOthers = [fingers.middle, fingers.ring, fingers.pinky].every((value) => value < threshold.otherCurl);
   const isPinch = pinchDistance < threshold.pinch && fingers.index > threshold.pinchIndex;
-  const isFist = fingers.index < (rotating ? 1.55 : threshold.fistIndex) && [fingers.middle, fingers.ring, fingers.pinky].every((value) => value < (rotating ? 2 : threshold.fistCurl));
+  const isFist = fingers.index < (rotating ? 1.65 : threshold.fistIndex) && [fingers.middle, fingers.ring, fingers.pinky].every((value) => value < (rotating ? 2.1 : threshold.fistCurl));
   const isPoint = fingers.index > threshold.pointExtend && curledOthers && pinchDistance >= threshold.pinch;
   const isOpen = [fingers.index, fingers.middle, fingers.ring, fingers.pinky].every((value) => value > 1.65);
   const gesture = rotating && isFist ? GESTURES.FIST : isPinch ? GESTURES.PINCH : isFist ? GESTURES.FIST : isPoint ? GESTURES.POINT : isOpen ? GESTURES.OPEN : GESTURES.UNKNOWN;
