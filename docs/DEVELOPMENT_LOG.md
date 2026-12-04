@@ -1,0 +1,212 @@
+# After Closing (LFG) — Weekly Development Log
+
+**SD5913 — Creative Programming for Designers and Artists**
+
+**Coverage:** 1 November–4 December 2026 (Hong Kong time in the exported author dates).
+
+> Retrospective record prepared on 4 December 2026 from the available Git history and branch export, plus the developer's documented Dec 4 playtesting account. Weekly goals and earlier next steps are reconstructed from the work recorded, not claimed to be contemporaneous plans or formal Scrum sprints. Commit titles and file changes establish recorded implementation, not necessarily successful integration, testing or release. Feedback and blockers not evidenced are explicitly distinguished. Team review is required before submission.
+
+**Project board:** [After Closing_LFG – Agile Development & Project Tracking](https://github.com/orgs/sd5913/projects/36)
+
+## Development overview
+
+88 unique commits are recorded across the accessible refs, including merges, with 21 remote branch names (excluding the symbolic origin/HEAD). The five reporting windows are calendar-based; the first includes the Nov 1 kickoff and the last is partial. Author aliases were confirmed by a team member on 4 December: Zhou Ailin (aaaalineR), Zhang Yinuo (Yinuo ZHANG / Zhang Yinuo / YinuoZHANG0210), Cheng Xiran (chengxiran), and Sun Yuxuan (Sunlmon). Git authorship records participation, not exclusive responsibility. Counts are not a measure of contribution or assessment.
+
+| Reporting period | Recorded commits | Focus |
+| --- | ---: | --- |
+| Nov 1–8, 2026 | 19 | Concept and core mechanic prototyping |
+| Nov 9–15, 2026 | 10 | Stealth gameplay and pose integration |
+| Nov 16–22, 2026 | 27 | Multi-stage gameplay development |
+| Nov 23–29, 2026 | 14 | Game integration and deployment |
+| Nov 30–Dec 4, 2026 | 18 | Audio, UX and final refinement |
+
+## Week 1 — Concept and core mechanic prototyping
+*Nov 1–8, 2026*
+
+**Weekly goals (reconstructed)**
+
+Establish the game concept and explore camera-driven interaction, security detection and initial visual design.
+
+**Completed work (recorded implementation)**
+
+- Yinuo ZHANG / YinuoZHANG0210: created the repository and developed the MediaPipe pose-shadow prototype, timed pose challenges and adaptable seated pose targets.
+- Sunlmon: documented the initial game concept.
+- Zhou Ailin / aaaalineR: implemented CCTV and guard flashlight scanning prototypes, reorganised files, debugged the flashlight demo and added tests and documentation.
+- Cheng Xiran: developed UI wireframes, museum assets, character sprites and pose-scan interface assets.
+
+**Feedback / observed iteration**
+
+Commit history shows repeated changes to statue poses, reachable targets, matching tolerance and hold time. These are recorded design adjustments, not attributed user feedback.
+
+**Blockers / technical concerns**
+
+Pose reachability and matching sensitivity were addressed through adjustments; flashlight demo debugging is explicitly recorded. Exact symptoms and any remaining blockers were not documented in the export.
+
+**Next steps**
+
+Integrate movement, exhibit disguise, pose scanning and guard feedback (reconstructed from the following week's work).
+
+**Evidence:** [`e604e4a1`](https://github.com/sd5913/LFG/commit/e604e4a18d62f2b6e1c7ca70c1db662b19e15c71), [`10f10c11`](https://github.com/sd5913/LFG/commit/10f10c11d1c376951752edeed1b3abe93b76157a), [`ccc82f82`](https://github.com/sd5913/LFG/commit/ccc82f82662cee5c0790ab1d28c5b52aa7924d6e), [`e66fdca1`](https://github.com/sd5913/LFG/commit/e66fdca1eb5c92f97cf8ae0cb775f8b3fb40b6fe), [`185f16c6`](https://github.com/sd5913/LFG/commit/185f16c6e83ba765ab08a220d1813b28ec2d0091), [`ab2288fa`](https://github.com/sd5913/LFG/commit/ab2288fac391998b104b19a1f8ca1c5117ccb059), [`694bd8ac`](https://github.com/sd5913/LFG/commit/694bd8ac4f44c49db28eebd0b60df8066d830495), [`36ea6ca8`](https://github.com/sd5913/LFG/commit/36ea6ca8072734fac8dd1a1efcd08560d96a5b47)
+
+## Week 2 — Stealth gameplay and pose integration
+*Nov 9–15, 2026*
+
+**Weekly goals (reconstructed)**
+
+Develop a playable museum movement prototype and connect pose-based disguise with guard detection and UI.
+
+**Completed work (recorded implementation)**
+
+- Sunlmon: implemented Room 1 movement, collisions, plant and scenery occlusion, guard alert logic and shared HUD.
+- YinuoZHANG0210: refreshed the pose-scan UI, added exhibit disguise states and integrated pose scanning and exhibit references.
+- Cheng Xiran: designed the four-statue scene, route plan and pose assets, then removed top and bottom doors.
+
+**Feedback / observed iteration**
+
+Scene layout and occlusion were revised; the four-statue scene and pose scanner were adjusted. The 15 November [formative review (#1)](https://github.com/sd5913/LFG/issues/1) recognised the connection between concealment and statue imitation, movement and layered occlusion, and camera-to-pose handoff. It requested clearer README documentation, checks of the state contract and asynchronous camera cleanup, and consistent stage progression and integrated playtesting. This was static source review, not a live playtest. See the follow-up matrix below.
+
+**Blockers / technical concerns**
+
+Movement collision, foreground layering and integration were technical concerns addressed by implementation and test files. The formative review identified inconsistent documentation and a route indicator mismatch, and flagged potential state-restoration and camera cleanup risks for testing; these risks were not confirmed runtime failures.
+
+**Next steps**
+
+Expand the experience into multiple stages and prototype treasure unlocking and escape mechanics (reconstructed). The contemporaneous review also requested integrated stealth/pose testing and a record of tested commit, device, browser, observations and next change/owner.
+
+**Evidence:** [`b32ca846`](https://github.com/sd5913/LFG/commit/b32ca846f391f45366573e4e61fc54d604e341e4), [`aa13450e`](https://github.com/sd5913/LFG/commit/aa13450e33105aea394dcb5e1585915b14774c41), [`e66b1bdd`](https://github.com/sd5913/LFG/commit/e66b1bdd9104fef4da8936f394560bdb5fbff5ef), [`9b3778b4`](https://github.com/sd5913/LFG/commit/9b3778b472a0d2e0af2f0014436d704b52895bdb), [`30b92332`](https://github.com/sd5913/LFG/commit/30b92332ed33de6bd8aa6749e392fd8f804dec8f), [`7e24a0e7`](https://github.com/sd5913/LFG/commit/7e24a0e7d42c8f38c861f90e7bc2c9bec4baf081), [`88a735eb`](https://github.com/sd5913/LFG/commit/88a735eb5646a27297510cba295dc9753c57c001), [`06a92828`](https://github.com/sd5913/LFG/commit/06a92828ebd1524f4412f325bf6f40dcc4d3a798)
+
+## Week 3 — Multi-stage gameplay development
+*Nov 16–22, 2026*
+
+**Weekly goals (reconstructed)**
+
+Build the ventilation tunnel, treasure unlock and street escape stages, with supporting gesture interactions and visual feedback.
+
+**Completed work (recorded implementation)**
+
+- Zhou Ailin / aaaalineR: developed two treasure hand-unlock prototypes, reorganised and revised their interfaces, built Pipe Room v1, repaired routes/ladder visuals and added rats and animation updates.
+- Cheng Xiran: integrated the three-gesture UI, enlarged the camera view, refined the chest-opening animation and created the three-round rock-paper-scissors demo and UI.
+- YinuoZHANG0210: documented the three-stage plan, integrated chest gestures and treasure unlocking into the museum, relaxed hand recognition and implemented and tuned randomised street escape.
+- Sunlmon: revised rock-paper-scissors visuals and round feedback.
+
+**Feedback / observed iteration**
+
+Recorded iterations include a larger camera view, relaxed hand recognition, chest animation timing, Pipe Room UI fixes, and street jump/chase/road alignment adjustments.
+
+**Blockers / technical concerns**
+
+Recognition sensitivity and Pipe Room UI bugs are explicitly reflected in commit titles. The exact user comments and any unresolved blockers require team confirmation.
+
+**Next steps**
+
+Connect all three stages, complete chase recovery, unify controls and prepare deployment (reconstructed).
+
+**Evidence:** [`51c08697`](https://github.com/sd5913/LFG/commit/51c086978c828246c51521bc560ac95f4e505079), [`17d10055`](https://github.com/sd5913/LFG/commit/17d10055acafdb7e26d932c7eb056a2c12384f06), [`9672478d`](https://github.com/sd5913/LFG/commit/9672478d7d5de57be263643a992edd57dae2f456), [`61f83e4b`](https://github.com/sd5913/LFG/commit/61f83e4b3bf6a003c51e6447794dc3d0de25a0e8), [`50618d96`](https://github.com/sd5913/LFG/commit/50618d96ecdfaec8f37d0ce6b308886adeb699af), [`fb78cf39`](https://github.com/sd5913/LFG/commit/fb78cf39142f23fd96b93e898ad9057e690fd9ab), [`9d326976`](https://github.com/sd5913/LFG/commit/9d326976d648c2a62611d3d25dc6d68fc70dbd2d), [`46e214ce`](https://github.com/sd5913/LFG/commit/46e214ce902e054ceb722d962467f65639792019), [`d6058235`](https://github.com/sd5913/LFG/commit/d6058235ba466ee9461c8476a384dabcba0ebe7b), [`1ecabe9d`](https://github.com/sd5913/LFG/commit/1ecabe9df959f2d6c05f557665e444c09482c1cc), [`28b7f4c4`](https://github.com/sd5913/LFG/commit/28b7f4c494408a66d6dd7e43e4016a957b63110a), [`a115e58a`](https://github.com/sd5913/LFG/commit/a115e58a0c2c7e27e436592c61e6f2baa433f5f1), [`e933c9ce`](https://github.com/sd5913/LFG/commit/e933c9cebe696461c0299aaff92e01c3bd63c469), [`bb0db998`](https://github.com/sd5913/LFG/commit/bb0db9982f7adfd5aa404bc9a6b66240b713100e), [`d8e9c342`](https://github.com/sd5913/LFG/commit/d8e9c34223637bab32885a2c827d68f65cc13a04)
+
+## Week 4 — Game integration and deployment
+*Nov 23–29, 2026*
+
+**Weekly goals (reconstructed)**
+
+Connect the three stages, complete recovery flow, standardise interaction and prepare the game for web delivery.
+
+**Completed work (recorded implementation)**
+
+- YinuoZHANG0210: adjusted chase start timing, linked rock-paper-scissors to guard capture, completed chase recovery, merged Pipe Room and connected three stages, added bilingual UI, unified controls and configured GitHub Pages.
+- Cheng Xiran: integrated museum exit/getaway cutscenes and added a game start-screen preview.
+- Sunlmon: refined gameplay/UI including gallery guards, navigation and unlock interactions, with corresponding test files.
+
+**Feedback / observed iteration**
+
+Chase timing, ventilation progression, shared controls and gallery entrance animation were revised during integration. No independent playtest results are included in the Git export.
+
+**Blockers / technical concerns**
+
+Cross-stage integration, shared controls, asset paths and web deployment were engineering concerns addressed in commits. The export does not establish a deployment run result.
+
+**Next steps**
+
+Polish the entry/exit flow, add audio, improve recognition and conduct final gameplay refinement (reconstructed).
+
+**Evidence:** [`6f449ec5`](https://github.com/sd5913/LFG/commit/6f449ec572b9b28552e8ab42478f55ad9753542e), [`f22ce2e9`](https://github.com/sd5913/LFG/commit/f22ce2e9e00e699d2d53b1f890686e1f5c42083f), [`7534c034`](https://github.com/sd5913/LFG/commit/7534c034e7ee1d5d195ec5978b45136d9c085189), [`bfa34d0f`](https://github.com/sd5913/LFG/commit/bfa34d0fe4bee32d21d611f981bc3a30b405709f), [`39e620c6`](https://github.com/sd5913/LFG/commit/39e620c684d54beb26610cd6ff11fbfe9d115ed1), [`e0cf8a47`](https://github.com/sd5913/LFG/commit/e0cf8a4723887b32f0bb97f9fc74749acf985a34), [`ed70927f`](https://github.com/sd5913/LFG/commit/ed70927fe159e6c7467fb01b7b8817e6446a5c45), [`f8fcc07e`](https://github.com/sd5913/LFG/commit/f8fcc07ee172d1bb2fec658501b53a62cc0dea06), [`5d326959`](https://github.com/sd5913/LFG/commit/5d3269597276c5b69778bfee0ca0dccc859c1129), [`65703252`](https://github.com/sd5913/LFG/commit/65703252c1e1e8e538e72c7b4a61dadb944fe45e)
+
+## Week 5 — Audio, UX and final refinement
+*Nov 30–Dec 4, 2026*
+
+**Weekly goals (reconstructed)**
+
+Improve the end-to-end experience, including menu, narrative, sound, instructions, recognition and Pipe Room gameplay.
+
+**Completed work (recorded implementation)**
+
+- Sunlmon: implemented the bilingual main menu and opening story, polished game flow and added stage instructions and unified game-over screens.
+- YinuoZHANG0210: updated ventilation valve gesture UI, refined return-to-menu flow and typing audio, optimised images/recognition startup and tuned street chase controls and obstacle hints.
+- Zhou Ailin / aaaalineR: added BGM and SFX for menus, cutscenes and all three stages, integrated the audio manager, and refined ladder facing, continuous movement sounds, rat patrol and contextual tutorials (PR #3).
+- Cheng Xiran: improved pose visibility, gesture tolerance and unlock icons; PR #2 was merged on Dec 4.
+
+**Feedback / observed iteration**
+
+Dec 4 local playtesting (confirmed in the developer's discussion) identified incorrect ladder-exit facing, one-shot climbing/crawling sounds, rats crossing steam gaps and tutorial positioning. Subsequent commits record the fixes. Recognition visibility and tolerance were also revised in the repository.
+
+**Blockers / technical concerns**
+
+The first Pipe Room update placed JavaScript and tests in the root folders instead of the level folders; the error was identified during local testing and corrected in subsequent commits. Full cross-level regression and deployment verification are not established by this export.
+
+**Next steps**
+
+Proposed remaining work: check the integrated main branch end to end, verify camera permissions, audio and gameplay across all stages, review documentation and confirm instructor access.
+
+**Evidence:** [`d87f10b6`](https://github.com/sd5913/LFG/commit/d87f10b62b75cd07827f408d5b3f74cc794597fc), [`e667dad4`](https://github.com/sd5913/LFG/commit/e667dad4c04b34d2fb285f77196c547fcd635acc), [`2ab8bf07`](https://github.com/sd5913/LFG/commit/2ab8bf07a3d91be1d2eab2a3d7fd013a8e5e90c5), [`a9b910bb`](https://github.com/sd5913/LFG/commit/a9b910bb1555acfd544f4ad694dcac5eda03e0a9), [`ac5b8c7d`](https://github.com/sd5913/LFG/commit/ac5b8c7d2f937710109bef5e72c926c50909f81b), [`08f49800`](https://github.com/sd5913/LFG/commit/08f498008486866a326ac49b6dfc623e5f659f95), [`68d2db6c`](https://github.com/sd5913/LFG/commit/68d2db6c8c8b7bed1ea1f540f9ffd4ffca8101d4), [`b3587cb3`](https://github.com/sd5913/LFG/commit/b3587cb30763d0cf148ee39add23feabd7073073), [`90e361dd`](https://github.com/sd5913/LFG/commit/90e361ddf3205c1a30f83c410ad57280dfa2763b), [`c96096e6`](https://github.com/sd5913/LFG/commit/c96096e63a9bd694fc1b6802fd80faec0b6c2084), [`7068d43e`](https://github.com/sd5913/LFG/commit/7068d43ea1f3790ae23ad1d88bdf64caf09c1bc1), [`03010b72`](https://github.com/sd5913/LFG/commit/03010b728a20610ca681faf6f3fa8386f8d54931), [`ba6989fa`](https://github.com/sd5913/LFG/commit/ba6989fa390d3a5a23bf05e40d9b2ff1a0d16b48), [`bf8fbed2`](https://github.com/sd5913/LFG/commit/bf8fbed258348f5ef7b92d111de6aa959072556c), [`cab6d8a3`](https://github.com/sd5913/LFG/commit/cab6d8a30629b09f8aba8f0b885c1d4777674e7b)
+
+## Existing pull requests
+
+- [PR #2 — Stage 2 pose and gesture refinement](https://github.com/sd5913/LFG/pull/2) — merged 4 December.
+
+- [PR #3 — Pipe Room refinement](https://github.com/sd5913/LFG/pull/3) — merged 4 December.
+
+## Formative review follow-up — 15 November 2026
+
+Source: [Issue #1](https://github.com/sd5913/LFG/issues/1). The review inspected source code and existing team-reported reports; it did not rerun tests or verify real-camera gameplay. The following is a retrospective comparison, not a claim that the review has been fully resolved.
+
+| Review priority | Subsequent recorded development | Remaining verification |
+| --- | --- | --- |
+| Align README with the playable entry and distinguish integrated features from plans. | [Three-stage plan](https://github.com/sd5913/LFG/commit/50618d96ecdfaec8f37d0ce6b308886adeb699af), [Pages link](https://github.com/sd5913/LFG/commit/ef70ae5c7942f2b4590aa6f8fe89c852e00ede41), [English README](https://github.com/sd5913/LFG/commit/952d2eac7a28af97e02d5034702fa51169cbb985). | Check the current README against the final playable build. |
+| Verify movement input, return state, success versus cancellation, and cleanup during asynchronous model loading. | [Three-stage integration](https://github.com/sd5913/LFG/commit/bfa34d0fe4bee32d21d611f981bc3a30b405709f) and [recognition startup optimisation](https://github.com/sd5913/LFG/commit/7068d43ea1f3790ae23ad1d88bdf64caf09c1bc1) are relevant changes, but not proof that every state-contract requirement is satisfied. | Test focus loss, scan success/cancellation/timeout, state restoration, and leaving during camera/model startup. |
+| Make route and stage progression consistent; test pursuit, concealment and scanning as a single loop. | [Chase recovery](https://github.com/sd5913/LFG/commit/7534c034e7ee1d5d195ec5978b45136d9c085189), [three-stage integration](https://github.com/sd5913/LFG/commit/bfa34d0fe4bee32d21d611f981bc3a30b405709f), [gameplay/UI refinement](https://github.com/sd5913/LFG/commit/65703252c1e1e8e538e72c7b4a61dadb944fe45e). | Verify stage indicator and the complete stealth/pose loop in the integrated build. |
+| Improve discoverability, pose framing and clarity of feedback. | [PR #2](https://github.com/sd5913/LFG/pull/2) records visibility and recognition-tolerance improvements; its description reports 70 passing tests and a successful build, but explicitly excludes live-camera verification. [Stage instructions](https://github.com/sd5913/LFG/commit/b3587cb30763d0cf148ee39add23feabd7073073) and [PR #3](https://github.com/sd5913/LFG/pull/3) record additional onboarding changes. | Observe an uncoached playthrough; test camera denial and success/timeout feedback on a real device. |
+
+## Current work — 4 December 2026
+
+The team created a GitHub Project and imported retrospective development cards with commit references. New work is tracked through actual repository issues. At the time of this update, the following items were visible on the board:
+
+- [#1 Formative review](https://github.com/sd5913/LFG/issues/1) — Todo; keep open pending verification.
+- [#4 Final cross-level playtesting](https://github.com/sd5913/LFG/issues/4) — Todo.
+- [#5 Final camera and gesture recognition testing](https://github.com/sd5913/LFG/issues/5) — Todo.
+- [#6 Final audio and gameplay consistency check](https://github.com/sd5913/LFG/issues/6) — Todo.
+- [#7 Final deployment and submission verification](https://github.com/sd5913/LFG/issues/7) — Todo.
+- [#8 Agile development documentation](https://github.com/sd5913/LFG/issues/8) — In Progress.
+
+These are current tasks, not backdated sprint commitments. Update the issues with actual results before closing them.
+
+### Final playtest record (template — not a completed test)
+
+- Date / tester:
+- Tested commit / deployed URL:
+- Device, OS, browser and camera conditions:
+- Test scenario:
+- Expected and observed behaviour:
+- Result (pass / fail / not tested):
+- Next action / owner / related issue or PR:
+
+## Team confirmation and ongoing updates
+
+Before submission, have the team review the reconstructed weekly goals, add genuine feedback and unresolved blockers from team notes, verify Issue #1 against its actual completion status, and confirm instructor access to the private project. Keep subsequent updates as contemporaneous records. Historical draft cards were created on 4 December and are marked Done for recorded implementation, not necessarily acceptance. Their assignees represent recorded contributors, not historical formal task owners.
+
+### Next weekly update (template)
+
+- Date / reporting period:
+- Weekly goals:
+- Completed work (link commits / PRs):
+- Feedback (source and date):
+- Blockers and resolution:
+- Next steps:
