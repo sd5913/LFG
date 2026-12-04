@@ -1,10 +1,16 @@
-> **LFG AUDIO DEMO:** This checkout includes the team's integrated audio demo. Follow [中文运行与 GitHub 指南](HOW_TO_RUN_中文.md). See [audio credits](AUDIO_CREDITS.md) and [inventory](AUDIO_INVENTORY.csv). Three final BGM originals (v10/v3/v2.2) are still missing, so these three tracks are temporary.
-
-# Museum Heist
+# After Closing
 
 A pixel-art stealth game with gesture controls. Sneak into the museum through the ventilation tunnels, evade the guard by posing like the statues, unlock the treasure chest with hand gestures, and make it to the getaway van.
 
-**[Play Museum Heist online](https://sd5913.github.io/LFG/)** · The game starts in the ventilation tunnels.
+**[Play After Closing online](https://sd5913.github.io/LFG/)** · Start a new game from the main menu to enter the ventilation tunnels.
+
+![Game start screen](docs/game-start-preview.png)
+
+A group project for SD5913 — Creative Programming for Designers and Artists.
+
+## Intended audience
+
+The game is intended for casual players interested in stealth, puzzles and experimental interactions. Players combine keyboard navigation with physical pose imitation and hand gestures. The pixel-art environments, animations, music and sound effects support the atmosphere and communicate player actions, danger and progress.
 
 ## Game stages
 
@@ -18,9 +24,11 @@ A pixel-art stealth game with gesture controls. Sneak into the museum through th
 
 - Use **WASD** or the **arrow keys** to move through the tunnels and climb ladders.
 - Press **Space** to jump across a gap while the steam is off. A missed jump registers when more than half of the grounded character is over the opening.
-- Rats travel from `EXIT` to `START`, spawning every 5–7 seconds after you start moving. Use **Space** to dodge them. A bite or missed jump adds 30 percentage points of alert and freezes you in place for two seconds. At 100%, you are caught.
+- Rats patrol the pipes and turn around at steam gaps rather than crossing them. Use **Space** to dodge them. A bite or missed jump adds 30 percentage points of alert and freezes you in place for two seconds. At 100%, you are caught.
 - Press **E** near a diversion valve to open the gesture panel. Make a fist and rotate your wrist to open the valve, or hold **Enter** to simulate opening it.
 - Select **Enable camera** in the top bar to use hand gestures at the valves. This control is available throughout the game and shares the same camera session across stages.
+
+- First-encounter contextual prompts explain movement, ladders, steam gaps, rats, valves and gesture interaction near the relevant obstacles. Movement sound effects play while crawling or climbing.
 
 ## 02 · Gallery Disguise and Treasure Unlock
 
@@ -47,7 +55,9 @@ If the guard spots you, they give chase and the alert level rises. The game ends
 
 ## Run locally
 
-Install Node.js and pnpm, then run the following commands.
+Use a desktop or laptop with a keyboard and webcam for the full experience. For local development, install [Node.js 24](https://nodejs.org/) (recommended) and pnpm 11.25.0 (the version pinned in `package.json`). See [pnpm installation](https://pnpm.io/installation) for supported installation methods.
+
+From the repository root, run:
 
 ```bash
 pnpm install --frozen-lockfile
@@ -66,11 +76,20 @@ pnpm build
 pnpm preview
 ```
 
-On Windows, you can also run the startup script.
+The repository also includes a Windows startup script. For additional setup guidance, see [中文运行与 GitHub 指南](HOW_TO_RUN_中文.md).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 ```
+
+## Platforms and limitations
+
+- This is a browser-based desktop/laptop game, designed for keyboard and webcam interaction. A current Chrome or Edge browser is recommended; mobile, touch-only play and other browser/device combinations are not guaranteed.
+- Camera-based interactions require permission and a secure browser context (HTTPS or localhost). The MediaPipe recognition code processes camera frames locally in the browser.
+- Recognition quality depends on lighting, camera framing, visibility of hands and body, and device performance. Initial model loading can take time.
+- The valve panel offers a keyboard simulation, and street rock-paper-scissors has a manual input option. These are not a complete keyboard-only replacement for the camera-based gallery challenges.
+- No API key or application secret is required for the documented local setup. Do not commit credentials or personal camera recordings.
+- See the [development log](docs/DEVELOPMENT_LOG.md) and [open issues](https://github.com/sd5913/LFG/issues) for testing evidence and remaining verification work.
 
 ## Technical overview
 
@@ -78,13 +97,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 | --- | --- |
 | React + Vite | Game UI, camera permissions, and pose challenge transitions |
 | Phaser 3 | Gallery map, movement, collisions, occlusion, and the guard's field of view |
-| MediaPipe Tasks Vision / Pose Landmarker Lite | Local upper-body pose tracking for one player |
+| MediaPipe Tasks Vision 0.10.14 / Pose and Hand Landmarker | Local body pose and hand gesture recognition |
+| Audio manager | Menu and stage BGM, sound effects, cutscene audio and gameplay feedback |
 | Nearest-neighbor scaling | Keeps pixel-art assets sharp |
 
 ### Key files
 
 | Path | Role |
 | --- | --- |
+| `src/audio-manager.js` | Background music, sound effects and cutscene audio |
+| `src/vision-tracking.js` | Recognition model and runtime loading |
 | `src/main.jsx` | Stage transitions, the camera toggle, and gallery interactions |
 | `Pipe_Room_demo_v1/` | Tunnel route, diversion valves, and the exit event |
 | `src/game/Room1.js` | Gallery scene, guard AI, alert level, and cover detection |
@@ -96,17 +118,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 
 ## Assets and credits
 
-See [CREDITS.md](CREDITS.md) for team artwork, third-party libraries, and AI assistance. Asset sources and verification details are listed in [ASSETS.md](ASSETS.md).
+See [CREDITS.md](CREDITS.md) for artwork, libraries, fonts, recognition models and AI assistance, and [ASSETS.md](ASSETS.md) for asset provenance. The integrated menu and three stage BGM tracks are included; see [AUDIO_CREDITS.md](AUDIO_CREDITS.md) and [AUDIO_INVENTORY.csv](AUDIO_INVENTORY.csv) for audio sources, selected versions, edits and licenses. Some third-party audio has non-commercial restrictions; public repository access does not remove these restrictions.
 
-Updates are committed and pushed on request. Pushing to `main` triggers a GitHub Pages deployment.
+Pushing to `main` triggers a GitHub Pages deployment.
 
 ## Agile Development & Project Management
 
-Our team follows a lightweight Agile approach, focusing on iterative development, playtesting, feedback and continuous improvement.
+Our development process focuses on iterative development, playtesting, feedback and continuous improvement.
 
 - [GitHub Project Board](https://github.com/orgs/sd5913/projects/36) — Task tracking, development timeline, categories and team contributions.
 - [Weekly Development Log](docs/DEVELOPMENT_LOG.md) — Weekly goals, completed work, feedback, blockers and next steps.
 - [Formative Review](https://github.com/sd5913/LFG/issues/1) — Feedback and priorities for further development.
-- [Pull Requests](https://github.com/sd5913/LFG/pulls) — Code integration and iteration records.
+- [Pull Requests](https://github.com/sd5913/LFG/pulls?q=is%3Apr) — Code integration and iteration records.
 
 Historical development records were retrospectively reconstructed from Git commit history. The project board is now used to track ongoing development and final playtesting.
