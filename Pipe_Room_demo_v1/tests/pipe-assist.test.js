@@ -57,3 +57,52 @@ test('tips trigger before contact, along the actual route, and ignore unlocked v
   assert.ok(nearbyTutorials(VALVES[0].at - 130, [], {}).includes('valve'));
   assert.ok(!nearbyTutorials(VALVES[0].at, [], {left:true}).includes('valve'));
 });
+
+import {RAT_ZONES,RAT_RIM_CLEARANCE,ratZoneAt,advanceRat,ratFacing,spawnRatForPlayer,nearbyTutorialTargets,tutorialAnchor,tutorialExclusions,placeTutorial} from '../src/pipe-assist.js';
+
+test('each steam gap is a permanent patrol boundary with body clearance',()=>{
+ assert.equal(RAT_ZONES.length,4);
+ for(const [i,h] of HAZARDS.entries()){
+  assert.equal(RAT_ZONES[i].max,h.opening[0]-RAT_RIM_CLEARANCE);
+  assert.equal(RAT_ZONES[i+1].min,h.opening[1]+RAT_RIM_CLEARANCE);
+  assert.equal(ratZoneAt(h.center),undefined);
+  for(const [zone,dir,edge] of [[RAT_ZONES[i],1,'max'],[RAT_ZONES[i+1],-1,'min']]){
+   const rat={s:zone[edge]-dir*2,dir,zoneId:zone.id};
+   const next=advanceRat(rat,10);
+   assert.equal(next.dir,-dir);
+   assert.ok(Math.abs(next.s-(zone[edge]-dir*8))<1e-7);
+  }
+ }
+});
+test('patrols stay in their region for long frames and turn at both ends',()=>{
+ for(const z of RAT_ZONES){
+  let rat={s:z.min,dir:1,zoneId:z.id};
+  for(let i=0;i<1000;i++){rat=advanceRat(rat,248*(i%3===0?5:.016));assert.ok(rat.s>=z.min-1e-8&&rat.s<=z.max+1e-8);}
+  assert.equal(advanceRat({s:z.min+1,dir:-1,zoneId:z.id},1).dir,1);
+ }
+});
+test('rat art follows its reflected direction on horizontal pipe and ladder',()=>{
+ for(const seg of SEGMENTS){const s=seg.start+seg.length/2;assert.equal(ratFacing({s,dir:1}),seg.forward);assert.equal(ratFacing({s,dir:-1}),({left:'right',right:'left',up:'down',down:'up'})[seg.forward]);}
+});
+test('each accessible stretch can spawn a rat without stacking or spawning inside the player',()=>{
+ const rats=[];
+ for(const z of RAT_ZONES){const p=(z.min+z.max)/2;const r=spawnRatForPlayer(p,rats,z.id);assert.ok(r);assert.ok(Math.abs(p-r.s)>=180);assert.equal(ratZoneAt(r.s).id,z.id);rats.push(r);assert.equal(spawnRatForPlayer(p,rats,50),null);}
+ assert.equal(spawnRatForPlayer(HAZARDS[0].center,rats,99),null);
+});
+test('crawl loop mode stops when airborne or stationary; ladder mode is preserved',()=>{
+ const move=movementForKey(100,'right');assert.equal(movementAudioMode(100,105,move),'crawl');assert.equal(movementAudioMode(100,105,move,true),'idle');assert.equal(movementAudioMode(100,100,move),'idle');
+});
+test('first tutorial retains the actual encountered target and ignores rats across gaps',()=>{
+ const h=HAZARDS[0],rat={id:1,s:h.opening[1]+40};
+ const items=nearbyTutorialTargets(h.opening[0]-40,[rat],{});assert.ok(!items.some(x=>x.id==='rat'));
+ const steam=items.find(x=>x.id==='steam');assert.equal(steam.target,h);
+ const tips=new FirstEncounterTips();tips.show(steam.id,0,steam.target);tips.show('steam',10,HAZARDS[1]);assert.equal(tips.targets.get('steam'),h);tips.visible(TUTORIAL_DURATION);assert.equal(tips.targets.has('steam'),false);
+});
+test('local tips can be placed beside each obstacle without covering protected geometry',()=>{
+ const overlap=(a,b)=>a.x<b.x+b.w&&a.x+a.w>b.x&&a.y<b.y+b.h&&a.y+a.h>b.y;
+ const entries=[...HAZARDS.map(target=>['steam',target,target.opening[0]-150]),...SEGMENTS.filter(s=>['up','down'].includes(s.forward)).map(target=>['ladder',target,target.start]),...VALVES.map(target=>['valve',target,target.at-100]),...RAT_ZONES.map(z=>['rat',{s:(z.min+z.max)/2},z.min])];
+ for(const [id,target,s] of entries){const anchor=tutorialAnchor(id,target,s),excluded=tutorialExclusions(s,id==='rat'?[target]:[]);const pos=placeTutorial(anchor,280,64,excluded);assert.ok(pos,`${id} ${target.id??target.s}`);assert.ok(!excluded.some(x=>overlap(x,pos)));assert.ok(Math.hypot(pos.x+140-anchor.x,pos.y+32-anchor.y)<360);}
+});
+test('multiple active tips avoid one another and do not cover gameplay if no safe space exists',()=>{
+ const a=tutorialAnchor('steam',HAZARDS[0]);const exclusions=tutorialExclusions(400,[]);const first=placeTutorial(a,280,64,exclusions);assert.ok(first);const second=placeTutorial(a,280,64,[...exclusions,first]);assert.ok(second);assert.notDeepEqual(first,second);assert.equal(placeTutorial(a,280,64,[{x:0,y:0,w:1671,h:941}]),null);
+});

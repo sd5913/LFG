@@ -252,18 +252,17 @@
 
 /* First-encounter tips: separate from damage toasts and the permanent controls. */
 .pipe-tutorials {
-  position: absolute; top: 11.8%; left: 50%; transform: translateX(-50%);
-  width: max-content; max-width: 64%; display: grid; gap: .35cqw;
-  z-index: 4; pointer-events: none;
+  position: absolute; inset: 0; z-index: 4; pointer-events: none;
 }
 .pipe-tutorial-card {
-  display: grid; grid-template-columns: max-content 1fr; align-items: center;
-  gap: .75em; padding: .42em .8em; border: 2px solid #e7bc79;
-  background: #0b2233f5; box-shadow: 0 3px #04121e, inset 0 0 0 2px #294658;
-  color: #fff1ca; font-size: clamp(11px, 1.32cqw, 23px); line-height: 1.2;
+  position: absolute; visibility: hidden;
+  display: grid; gap: .18em; width: max-content; max-width: 18%;
+  padding: .35em .65em; border: 2px solid #e7bc79;
+  background: #0b2233f5; box-shadow: 0 2px #04121e, inset 0 0 0 1px #294658;
+  color: #fff1ca; font-size: clamp(8px, 1.05cqw, 18px); line-height: 1.18;
   font-weight: 700;
 }
-.pipe-tutorial-card strong { color: #94e3d0; white-space: nowrap; }
+.pipe-tutorial-card strong { color: #94e3d0; font-size: .9em; }
 #gesture-tutorial {
   --x: 96; --y: 402; --w: 648; --h: 22;
   display: grid; place-items: center; text-align: center;

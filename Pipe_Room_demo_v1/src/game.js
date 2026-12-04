@@ -7,7 +7,7 @@ import { createLandmarker, warmVision } from '../../src/vision-tracking.js';
 import {DIR_OPPOSITE,TOTAL_LENGTH,HAZARDS,VALVES,routeAt,clamp,JUMP_DURATION,jumpHeight,hazardAt,movementForKey,keyDirection,clampAtLockedValve,steamState,resolveSteamMove,ratSpawnDelay,ratCanBite,CRAWL_STROKE_SECONDS,crawlRate,reachedPipeExit} from './route.js';
 import {ValveGestureSequence} from './gesture-valve.js';
 import {createValveView} from './valve-view.js';
-import {isLadder,poseAfterMove,movementAudioMode,FirstEncounterTips,TUTORIALS,nearbyTutorials} from './pipe-assist.js';
+import {isLadder,poseAfterMove,movementAudioMode,FirstEncounterTips,TUTORIALS,nearbyTutorialTargets,spawnRatForPlayer,advanceRat,ratFacing,tutorialAnchor,tutorialExclusions,placeTutorial} from './pipe-assist.js';
 const $=id=>document.getElementById(id);
 const {t, setText} = createFrameLocale();
 const valveView=createValveView($('valve-scene'),setText);
@@ -48,9 +48,10 @@ const tutorialCards = new Map();
 function setMovementAudio(next){
  if(next===movementAudio)return;
  if(movementAudio==='ladder')stopSfxLoop('pipeLadderSteps');
+ if(movementAudio==='crawl')stopSfxLoop('pipeCrawlSteps');
  movementAudio=next;
  if(next==='ladder')startSfxLoop('pipeLadderSteps','ladder',{gain:.67,rate:1.1});
- else if(next==='crawl')playSfx('crawl',{gain:.59,cooldown:120});
+ else if(next==='crawl')startSfxLoop('pipeCrawlSteps','crawl',{gain:.59});
 }
 function renderTutorials(now){
  const visible=tutorial.visible(now);
@@ -66,12 +67,26 @@ function renderTutorials(now){
   }
   $('pipe-tutorials').append(card);tutorialCards.set(id,card);
  }
+ // The overlay and canvas share the same coordinate space, including in the main-game iframe.
+ const layer=$('pipe-tutorials'),scaleX=layer.clientWidth/WIDTH,scaleY=layer.clientHeight/HEIGHT;
+ const placed=[];
+ if(scaleX>0&&scaleY>0)for(const id of worldVisible){
+  const card=tutorialCards.get(id),target=tutorial.targets.get(id);
+  const liveTarget=id==='rat'?state.rats.find(r=>r.id===target?.id):target;
+  const anchor=tutorialAnchor(id,liveTarget,state.s);
+  const w=card.offsetWidth/scaleX,h=card.offsetHeight/scaleY;
+  const position=placeTutorial(anchor,w,h,tutorialExclusions(state.s,state.rats,placed),card._position);
+  card.style.visibility=position?'visible':'hidden';
+  if(!position)continue;
+  card._position=position;placed.push(position);
+  card.style.left=`${100*position.x/WIDTH}%`;card.style.top=`${100*position.y/HEIGHT}%`;
+ }
  const gestureVisible=Boolean(state.modalValve)&&visible.includes('gesture');
  $('gesture-tutorial').hidden=!gestureVisible;
  $('valve-scene').classList.toggle('has-gesture-tutorial',gestureVisible);
 }
 function encounterTutorials(now){
- for(const id of nearbyTutorials(state.s,state.rats,state.opened))tutorial.show(id,now);
+ for(const {id,target} of nearbyTutorialTargets(state.s,state.rats,state.opened))tutorial.show(id,now,target);
 }
 const steamWasActive = new Map();
 let valveGestureTurning = false;
@@ -234,16 +249,19 @@ function publishAlert(){
 function updateRats(dt){
  if(!state.started)return;
  for(const rat of state.rats){
-  rat.s=Math.max(0,rat.s-RAT_SPEED*dt);
+  const next=advanceRat(rat,RAT_SPEED*dt);
+  if(!next){rat.invalid=true;continue;}
+  Object.assign(rat,next);
   if(!rat.warned && Math.abs(rat.s-state.s)<240){
     rat.warned=true;playSfx('rat',{gain:.75,cooldown:350});
   }
   if(state.hurtTimer<=0&&ratCanBite(state.s,rat.s,state.jump??-1))takeDamage('rat');
  }
- state.rats=state.rats.filter(rat=>rat.s>0);
+ state.rats=state.rats.filter(rat=>!rat.invalid);
  state.nextRatSpawn-=dt;
  if(state.nextRatSpawn<=0){
-  state.rats.push({id:++state.ratId,s:TOTAL_LENGTH});
+  const rat=spawnRatForPlayer(state.s,state.rats,++state.ratId);
+  if(rat)state.rats.push(rat);
   state.nextRatSpawn+=ratSpawnDelay();
  }
 }
@@ -285,12 +303,12 @@ function updateGame(dt,now){
  const landed=nextJumpTime!==null&&nextJumpTime>=JUMP_DURATION;
  const move=resolveSteamMove(prev,target,CRAWL_BODY_WIDTH,nextJumpTime!==null&&!landed,state.elapsed,state.failedGap);
  state.s=move.s;state.failedGap=move.failedGap;
- const audioMode=movementAudioMode(prev,state.s,motion);
- if(audioMode!=='idle'){
+ const audioMode=movementAudioMode(prev,state.s,motion,nextJumpTime!==null&&!landed);
+ if(Math.abs(state.s-prev)>.001){
   const pose=poseAfterMove(prev,state.s,motion,state.lastInput);
   state.lastInput=pose.facing;playerPose=pose.segment;
  }
- setMovementAudio(audioMode);
+ setMovementAudio(move.hit?'idle':audioMode);
  if(state.started)encounterTutorials(now);
  if(move.hit){takeDamage(move.hit);updateRats(dt);return;}
  for(const h of HAZARDS){if(prev<h.opening[1]+24&&state.s>=h.opening[1]+24)state.passed.add(h.id);}
@@ -355,7 +373,7 @@ function drawSteam(x,y,t,h,vent){
 }
 function drawRats(now){
  for(const rat of state.rats){
-  const pos=routeAt(rat.s),which=DIR_OPPOSITE[routeAt(rat.s-.001).forward];const im=images.get('rats/'+which+'.png');if(!im)continue;
+  const pos=routeAt(rat.s),which=ratFacing(rat);const im=images.get('rats/'+which+'.png');if(!im)continue;
   const bob=Math.sin(now/120+rat.id)*1.4;ctx.save();ctx.imageSmoothingEnabled=false;ctx.fillStyle='#07131c55';ctx.beginPath();ctx.ellipse(pos.x,pos.y+16,24,6,0,0,Math.PI*2);ctx.fill();
   const h=(which==='up'||which==='down')?62:48;const w=h*im.width/im.height;
   ctx.drawImage(im,pos.x-w/2,pos.y-h/2+bob,w,h);ctx.restore();
