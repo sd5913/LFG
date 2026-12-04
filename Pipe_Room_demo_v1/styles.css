@@ -249,3 +249,26 @@
 .pipe-game-over strong { font-size:clamp(18px,2.5vw,40px); }
 .pipe-game-over p { max-width:85%; margin:.4em 1em 0; font-size:clamp(12px,1.45vw,23px); line-height:1.5; }
 .pipe-game-over button { margin:1em .4em 0; border:2px solid #f1cd91; padding:.75em 1.1em; background:#173440; color:#ffe0ad; cursor:pointer; }
+
+/* First-encounter tips: separate from damage toasts and the permanent controls. */
+.pipe-tutorials {
+  position: absolute; top: 11.8%; left: 50%; transform: translateX(-50%);
+  width: max-content; max-width: 64%; display: grid; gap: .35cqw;
+  z-index: 4; pointer-events: none;
+}
+.pipe-tutorial-card {
+  display: grid; grid-template-columns: max-content 1fr; align-items: center;
+  gap: .75em; padding: .42em .8em; border: 2px solid #e7bc79;
+  background: #0b2233f5; box-shadow: 0 3px #04121e, inset 0 0 0 2px #294658;
+  color: #fff1ca; font-size: clamp(11px, 1.32cqw, 23px); line-height: 1.2;
+  font-weight: 700;
+}
+.pipe-tutorial-card strong { color: #94e3d0; white-space: nowrap; }
+#gesture-tutorial {
+  --x: 96; --y: 402; --w: 648; --h: 22;
+  display: grid; place-items: center; text-align: center;
+  background: #102738; border: 1px solid #e7bc79; color: #fff1ca;
+  font-size: calc(15 * var(--u)); font-weight: 700; line-height: 1.1;
+}
+#gesture-tutorial[hidden] { display: none; }
+.valve-scene.has-gesture-tutorial #gesture-status { --y: 425; --h: 20; font-size: calc(14 * var(--u)); }

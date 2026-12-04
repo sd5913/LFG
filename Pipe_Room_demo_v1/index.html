@@ -5,6 +5,7 @@
 </head><body>
 <div class="game-frame" id="game-frame">
 <canvas id="game" width="1671" height="941" role="img" aria-label="包含底层、中层和顶层管道的博物馆地下关卡" data-en-aria-label="Underground museum level with three pipe decks"></canvas>
+<div id="pipe-tutorials" class="pipe-tutorials" role="status" aria-live="polite" aria-atomic="false"></div>
 <p class="pipe-controls-hint"><span><kbd>WASD / ↑↓←→</kbd> <span data-en="Move and climb">移动和爬梯</span></span><span><kbd>Space</kbd> <span data-en="Jump or dodge">跳跃或闪避</span></span><span><kbd>E</kbd> <span data-en="Open valve">打开阀门</span></span></p>
 <div class="mobile-control" aria-label="屏幕操作按钮" data-en-aria-label="On-screen controls"><button data-key="ArrowLeft" aria-label="向左" data-en-aria-label="Left">←</button><button data-key="ArrowUp" aria-label="向上" data-en-aria-label="Up">↑</button><button data-key="ArrowDown" aria-label="向下" data-en-aria-label="Down">↓</button><button data-key="ArrowRight" aria-label="向右" data-en-aria-label="Right">→</button><button data-key="Space" data-en="Jump">跳跃</button><button data-key="KeyE" data-en="Valve">阀门</button></div>
 <div class="result" id="pipe-caught" role="alert" hidden>
@@ -44,6 +45,7 @@
     <div class="valve-arrow valve-arrow-right" aria-hidden="true"></div>
     <div id="gesture-meter" role="progressbar" aria-label="开阀进度" data-en-aria-label="Valve progress" aria-valuenow="0"></div>
     <div id="gesture-readout">0%</div>
+    <p id="gesture-tutorial" role="status" hidden data-en="Hold a fist for 0.55 s, then tilt left or right; or hold ENTER.">握拳 0.55 秒，再向左或右倾斜；也可长按 ENTER。</p>
     <p id="gesture-status" role="status"></p>
   </section>
 </div>
