@@ -242,3 +242,10 @@
 }
 .pipe-in-game .game-frame { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
 .pipe-in-game .mobile-control { right: 4px; }
+
+#pipe-caught { z-index: 30000; background: #07141de8; }
+.pipe-game-over { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.45em; color:#ffe0ad; text-align:center; }
+.pipe-game-over span { color:#ff6c62; font-size:clamp(20px,4vw,58px); text-shadow:3px 3px #572e34; }
+.pipe-game-over strong { font-size:clamp(18px,2.5vw,40px); }
+.pipe-game-over p { max-width:85%; margin:.4em 1em 0; font-size:clamp(12px,1.45vw,23px); line-height:1.5; }
+.pipe-game-over button { margin:1em .4em 0; border:2px solid #f1cd91; padding:.75em 1.1em; background:#173440; color:#ffe0ad; cursor:pointer; }

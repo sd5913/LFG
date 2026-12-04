@@ -35,6 +35,7 @@ export function settleStreetChallenge(runtime, outcome, now) {
 
   if (outcome === 'lose') {
     takeStreetDamage(runtime, CHALLENGE_LOSS_ALERT);
+    if (runtime.health === 0) runtime.failureReason = 'rps';
   }
   runtime.lastChallengeOutcome = outcome;
   if (runtime.health > 0) {
@@ -80,6 +81,7 @@ export function advanceStreetChase(guard, playerX, playerHeight, elapsed, waitAt
 export function recoverFromStreetObstacle(runtime, collision) {
   if (runtime.phase !== 'running' || runtime.hitObstacle === collision) return false;
   takeStreetDamage(runtime, OBSTACLE_HIT_ALERT);
+  if (runtime.health === 0) runtime.failureReason = 'obstacle';
   runtime.hitObstacle = collision;
   runtime.recoveryUntil = runtime.elapsed + OBSTACLE_RECOVERY_SECONDS;
   runtime.y = 0;
