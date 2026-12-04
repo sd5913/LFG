@@ -7,6 +7,7 @@ import { createLandmarker, warmVision } from '../../src/vision-tracking.js';
 import {DIR_OPPOSITE,TOTAL_LENGTH,HAZARDS,VALVES,routeAt,clamp,JUMP_DURATION,jumpHeight,hazardAt,movementForKey,keyDirection,clampAtLockedValve,steamState,resolveSteamMove,ratSpawnDelay,ratCanBite,CRAWL_STROKE_SECONDS,crawlRate,reachedPipeExit} from './route.js';
 import {ValveGestureSequence} from './gesture-valve.js';
 import {createValveView} from './valve-view.js';
+import {isLadder,poseAfterMove,movementAudioMode,FirstEncounterTips,TUTORIALS,nearbyTutorials} from './pipe-assist.js';
 const $=id=>document.getElementById(id);
 const {t, setText} = createFrameLocale();
 const valveView=createValveView($('valve-scene'),setText);
@@ -40,12 +41,43 @@ const state={
 };
 let audio;const worldLayer=document.createElement('canvas');worldLayer.width=WIDTH;worldLayer.height=HEIGHT;const worldCtx=worldLayer.getContext('2d');
 let foregroundLayer;
-let wasPhysicallyMoving = false;
+let movementAudio = 'idle';
+let playerPose = null;
+const tutorial = new FirstEncounterTips();
+const tutorialCards = new Map();
+function setMovementAudio(next){
+ if(next===movementAudio)return;
+ if(movementAudio==='ladder')stopSfxLoop('pipeLadderSteps');
+ movementAudio=next;
+ if(next==='ladder')startSfxLoop('pipeLadderSteps','ladder',{gain:.67,rate:1.1});
+ else if(next==='crawl')playSfx('crawl',{gain:.59,cooldown:120});
+}
+function renderTutorials(now){
+ const visible=tutorial.visible(now);
+ const worldVisible=state.running&&!state.modalValve?visible.filter(id=>id!=='gesture'):[];
+ for(const [id,card] of tutorialCards){
+  if(!worldVisible.includes(id)){card.remove();tutorialCards.delete(id);}
+ }
+ for(const id of worldVisible){
+  if(tutorialCards.has(id))continue;
+  const card=document.createElement('div');card.className='pipe-tutorial-card';card.dataset.tutorial=id;
+  for(const [tag,copy] of [['strong',TUTORIALS[id].title],['span',TUTORIALS[id].body]]){
+   const node=document.createElement(tag);node.dataset.zh=copy[0];node.dataset.en=copy[1];node.textContent=t(...copy);card.append(node);
+  }
+  $('pipe-tutorials').append(card);tutorialCards.set(id,card);
+ }
+ const gestureVisible=Boolean(state.modalValve)&&visible.includes('gesture');
+ $('gesture-tutorial').hidden=!gestureVisible;
+ $('valve-scene').classList.toggle('has-gesture-tutorial',gestureVisible);
+}
+function encounterTutorials(now){
+ for(const id of nearbyTutorials(state.s,state.rats,state.opened))tutorial.show(id,now);
+}
 const steamWasActive = new Map();
 let valveGestureTurning = false;
 function sound(freq=570,duration=.12,type='sine'){try{audio??=new (window.AudioContext||window.webkitAudioContext)();const a=audio;if(a.state==='suspended')a.resume().catch(()=>{});const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.0001,a.currentTime);const fx=Math.max(0,Math.min(100,Number(localStorage.getItem("museum-menu-effects")??65)));if(!fx)return;g.gain.exponentialRampToValueAtTime(.075*fx/100,a.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.01);}catch{}}
 function toast(zh,en){state.toast=[zh,en];state.toastUntil=gameNow()+2600;}
-function playerSegment(){return routeAt(state.s);}
+function playerSegment(){return playerPose??routeAt(state.s);}
 function loadRoomImage(name, priority='auto'){
  const img=new Image();
  img.fetchPriority=priority;
@@ -108,14 +140,15 @@ window.addEventListener('keydown',e=>{
  keys.add(k);if(k==='Space'&&!e.repeat)startJump();if(k==='KeyE'&&!e.repeat)openNearbyValve();
 });
 window.addEventListener('keyup',e=>{keys.delete(e.code);if(e.code==='Enter'){state.simHeld=false;stopSfxLoop('valveTurn');}});
-window.addEventListener('blur',()=>{keys.clear();state.simHeld=false;state.jumpQueued=false;});
-window.addEventListener('lfg:pause-change',()=>{keys.clear();state.simHeld=false;state.jumpQueued=false;});
+window.addEventListener('blur',()=>{keys.clear();state.simHeld=false;state.jumpQueued=false;setMovementAudio('idle');});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){keys.clear();setMovementAudio('idle');}});
+window.addEventListener('lfg:pause-change',()=>{keys.clear();state.simHeld=false;state.jumpQueued=false;setMovementAudio('idle');});
 document.querySelectorAll('[data-key]').forEach(el=>{const k=el.dataset.key;el.addEventListener('pointerdown',e=>{e.preventDefault();el.setPointerCapture(e.pointerId);pointerInput(k,true);});for(const type of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(type,()=>pointerInput(k,false));});
 function restart(){
  keys.clear();$('pipe-caught').hidden=true;
  state.s=0;state.jump=null;state.jumpQueued=false;state.opened={left:false,right:false};state.passed=new Set();state.retries=0;state.running=true;state.started=false;
  state.elapsed=0;state.playerStatus='idle';state.lastInput='right';state.crawlClock=0;state.hurtTimer=0;state.hurtBy=null;state.failedGap=null;state.guardAlert=0;state.biteTotal=0;
- state.rats=[];state.ratId=0;state.nextRatSpawn=ratSpawnDelay();state.valveModes={};wasPhysicallyMoving=false;steamWasActive.clear();toast('重新开始：沿下水管道潜入！', 'Restarted. Follow the pipes into the museum!');
+ state.rats=[];state.ratId=0;state.nextRatSpawn=ratSpawnDelay();state.valveModes={};setMovementAudio('idle');playerPose=null;tutorial.reset();renderTutorials(gameNow());steamWasActive.clear();toast('重新开始：沿下水管道潜入！', 'Restarted. Follow the pipes into the museum!');
 }
 function startJump(){
  if(!worldReady||!state.running||state.modalValve||state.hurtTimer>0)return;
@@ -126,6 +159,7 @@ function startJump(){
  state.jump=0;state.playerStatus='jump';sound(560,.10,'triangle'); // Existing approved game jump cue, reused by Level 3.
 }
 function takeDamage(source){
+ setMovementAudio('idle');
  state.guardAlert=Math.min(MAX_ALERT,state.guardAlert+DAMAGE_ALERT);
  playSfx('wrong',{gain:.55,cooldown:450});
  state.hurtTimer=HURT_SECONDS;state.hurtBy=source;state.jump=null;state.jumpQueued=false;state.playerStatus='hurt';
@@ -140,7 +174,7 @@ function takeDamage(source){
  }
 }
 function finishCaught(){
- stopSfxLoop('valveTurn');
+ setMovementAudio('idle');stopSfxLoop('valveTurn');
  state.running=false;keys.clear();sound(120,.26,'sawtooth');
  if(EMBEDDED){
   window.parent.postMessage({type:'lfg:pipe-room-caught',reason:state.hurtBy || 'gap'},window.location.origin);
@@ -156,9 +190,11 @@ function openNearbyValve(){
  if(!worldReady||state.modalValve||!state.running||state.hurtTimer>0)return;
  const valve=VALVES.find(v=>!state.opened[v.id]&&Math.abs(state.s-v.at)<139);
  if(!valve){toast('附近没有需要开启的阀门。', 'There is no locked valve nearby.');return;}
+ setMovementAudio('idle');
+ tutorial.show('valve',gameNow());tutorial.dismiss('valve');tutorial.show('gesture',gameNow());
  state.modalValve=valve;state.simHeld=false;state.keydownSimAt=null;state.jumpQueued=false;state.handSeq.reset();
  valveView.reset();
- $('valve-modal').hidden=false;keys.clear();sound(390,.13);
+ $('valve-modal').hidden=false;keys.clear();renderTutorials(gameNow());sound(390,.13);
  showValveCameraHint();
  if(sharedCameraStream)startHandCamera();
 }
@@ -173,7 +209,7 @@ function stopHandCamera(){
  valveView.setCamera('off');
  $('camera-start').disabled=false;$('camera-stop').disabled=true;
 }
-function closeValve(){stopSfxLoop('valveTurn');valveGestureTurning=false;const had=state.modalValve;state.modalValve=null;state.simHeld=false;state.keydownSimAt=null;$('valve-modal').hidden=true;stopHandCamera();if(had&&!state.opened[had.id])toast('阀门尚未开启，可以随时再试。', 'The valve is still locked. You can try again.');}
+function closeValve(){tutorial.dismiss('gesture');stopSfxLoop('valveTurn');valveGestureTurning=false;const had=state.modalValve;state.modalValve=null;state.simHeld=false;state.keydownSimAt=null;$('valve-modal').hidden=true;renderTutorials(gameNow());stopHandCamera();if(had&&!state.opened[had.id])toast('阀门尚未开启，可以随时再试。', 'The valve is still locked. You can try again.');}
 function finishValve(mode){
  const valve=state.modalValve;if(!valve||state.opened[valve.id])return;
  state.opened[valve.id]=true;state.valveModes[valve.id]=mode;
@@ -184,7 +220,7 @@ function finishValve(mode){
  window.dispatchEvent(new CustomEvent('lfg:pipe-valve-opened',{detail:{valveId:valve.id,source:mode}}));
 }
 function finishLevel(){
- if(!state.running)return;stopSfxLoop('valveTurn');state.running=false;state.s=TOTAL_LENGTH;keys.clear();state.rats=[];
+ if(!state.running)return;setMovementAudio('idle');stopSfxLoop('valveTurn');state.running=false;state.s=TOTAL_LENGTH;playerPose=null;keys.clear();state.rats=[];
  const detail={timeSeconds:+state.elapsed.toFixed(1),retries:state.retries,valves:state.valveModes,steamCleared:state.passed.size,ratBites:state.biteTotal};
  window.dispatchEvent(new CustomEvent('lfg:pipe-room-complete',{detail}));
  if(EMBEDDED)window.parent.postMessage({type:'lfg:pipe-room-complete',detail},window.location.origin);
@@ -212,9 +248,11 @@ function updateRats(dt){
  }
 }
 function updateGame(dt,now){
- if(!state.running||state.modalValve)return;
+ if(!state.running||state.modalValve){setMovementAudio('idle');return;}
+ if(state.started)encounterTutorials(now);
  if(state.started)state.elapsed+=dt;
  if(state.hurtTimer>0){
+  setMovementAudio('idle');
   updateRats(dt);
   state.hurtTimer=Math.max(0,state.hurtTimer-dt);
   if(state.hurtTimer===0){
@@ -236,25 +274,24 @@ function updateGame(dt,now){
  let target=prev;
  if(motion.delta!==0){
   state.started=true;
-  const climbing=['up','down'].includes(motion.segment?.forward);
+  const climbing=isLadder(motion.segment);
   const rate=climbing?crawlRate(state.crawlClock)*.86:state.jump!==null?1.08:crawlRate(state.crawlClock);
   state.crawlClock+=dt;
   const velocity=motion.delta*PLAYER_SPEED*rate*dt;
   target=motion.delta>0?Math.min(motion.limit,prev+velocity):Math.max(motion.limit,prev+velocity);
   const gate=clampAtLockedValve(prev,target,state.opened);target=gate.s;
-  if(gate.blocked&&state.toastUntil<now)toast('🔒 阀门关闭！按 E 打开开闸面板。', '🔒 Locked valve. Press E to open the valve panel.');
-  if(!climbing)state.lastInput=dir;
  }
  const nextJumpTime=state.jump===null?null:state.jump+dt;
  const landed=nextJumpTime!==null&&nextJumpTime>=JUMP_DURATION;
  const move=resolveSteamMove(prev,target,CRAWL_BODY_WIDTH,nextJumpTime!==null&&!landed,state.elapsed,state.failedGap);
  state.s=move.s;state.failedGap=move.failedGap;
- const physicallyMoving=Math.abs(state.s-prev)>0.001;
- if(physicallyMoving && !wasPhysicallyMoving) {
-   const vertical=['up','down'].includes(motion.segment?.forward);
-   playSfx(vertical?'ladder':'crawl',{gain:vertical?.67:.59,cooldown:120});
+ const audioMode=movementAudioMode(prev,state.s,motion);
+ if(audioMode!=='idle'){
+  const pose=poseAfterMove(prev,state.s,motion,state.lastInput);
+  state.lastInput=pose.facing;playerPose=pose.segment;
  }
- wasPhysicallyMoving=physicallyMoving;
+ setMovementAudio(audioMode);
+ if(state.started)encounterTutorials(now);
  if(move.hit){takeDamage(move.hit);updateRats(dt);return;}
  for(const h of HAZARDS){if(prev<h.opening[1]+24&&state.s>=h.opening[1]+24)state.passed.add(h.id);}
  state.jump=landed?null:nextJumpTime;
@@ -325,7 +362,7 @@ function drawRats(now){
  }
 }
 function drawPlayer(){
- const seg=playerSegment(),hopping=state.jump!==null;const height=hopping?jumpHeight(state.jump):0;const vertical=['ladder','left-rise','right-down'].includes(seg.id);
+ const seg=playerSegment(),hopping=state.jump!==null;const height=hopping?jumpHeight(state.jump):0;const vertical=isLadder(seg);
  const cycle=(state.crawlClock/CRAWL_STROKE_SECONDS)%1;const moving=state.playerStatus==='move';
  let which=state.lastInput;
  if(vertical)which=(moving&&cycle>.46)?'up_b':'up_a';
@@ -345,7 +382,7 @@ function drawPlayer(){
  ctx.drawImage(im,...bounds,x-width/2,y-spriteHeight/2+bob,width,spriteHeight);
  ctx.restore();
 }
-function frame(){const now=gameNow();if(!worldReady||isGamePaused()){drawWorld(now);requestAnimationFrame(frame);return;}const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
+function frame(){const now=gameNow();if(!worldReady||isGamePaused()){drawWorld(now);requestAnimationFrame(frame);return;}const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);renderTutorials(now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
 function updateSimHold(now){if(state.simHeld){const pct=clamp((now-state.keydownSimAt)/1200,0,1);valveView.renderSimulation(pct);if(pct>=1){state.simHeld=false;finishValve('keyboard-simulation');}}else valveView.renderSimulation(0);}
 async function startHandCamera(){
  if(!state.modalValve||$('camera-start').disabled||(EMBEDDED&&!sharedCameraStream))return;
