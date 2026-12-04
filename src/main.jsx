@@ -1,10 +1,8 @@
 import { publicAsset } from './public-asset.js';
 import { playSfx, startBgm, stopBgm, duckBgm } from './audio-manager.js';
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState, lazy, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
-import Phaser from 'phaser';
-import Room1 from './game/Room1.js';
-import { GAME } from './game/config.js';
+import { BACKGROUND } from './game/config.js';
 import { afterSuccessfulPose } from './game/gallery-guards.js';
 import { GameplayHud } from './gameplay-hud.jsx';
 import { GameOverPanel } from './game-over-panel.jsx';
@@ -16,6 +14,8 @@ import { Cutscene } from './cutscene.jsx';
 import { DEFAULT_LANGUAGE, LANGUAGE_STORAGE_KEY, normalizeLanguage } from './game-locale.js';
 import { GameCamera, useCameraSession, useFrameCamera, useGameCamera } from './use-game-camera.js';
 import { GameLanguage, useFrameLanguage, useGameText } from './use-game-language.js';
+import { GalleryLoading } from './gallery-loading.jsx';
+import { warmVision } from './vision-tracking.js';
 import './styles.css';
 import { MainMenu, remember } from './main-menu.jsx';
 import { OpeningCutscene, createOpeningAudio } from './opening-cutscene.jsx';
@@ -23,6 +23,13 @@ import { StageIntroduction } from './stage-introduction.jsx';
 import { StageBriefing } from './stage-briefing.jsx';
 import { isGamePaused, setGamePaused, useGamePaused } from './game-pause.js';
 import { PauseMenu } from './pause-menu.jsx';
+
+const RoomExperience = lazy(() => import('./room-experience.jsx'));
+const STAGE_BACKGROUNDS = {
+  pipe: 'Pipe_Room_demo_v1/assets/background/room_01_background_no_gameplay_components.webp',
+  museum: BACKGROUND.url,
+  escape: 'street-escape/street-night-loop-dark.webp',
+};
 
 function restartGame() {
   const url = new URL(window.location.href);
@@ -80,90 +87,6 @@ function PipeRoom({ onComplete, onHome }) {
   </main>;
 }
 
-function RoomExperience({ onPoseDemo, onTreasureUnlock, resumeState, onHome }) {
-  const t = useGameText();
-  const { status: cameraStatus } = useGameCamera();
-  const host = useRef(null);
-  const gameRef = useRef(null);
-  const [state, setState] = useState({ ready: false, error: '', moving: false, facing: 'right', debug: false });
-  useEffect(() => {
-    let disposed = false;
-    const scene = new Room1(value => {
-      if (disposed) return;
-      setState(value);
-      if (value.ready && isGamePaused()) {
-        game.events.once('postrender', () => {
-          if (!disposed && isGamePaused()) game.loop.sleep();
-        });
-      }
-    }, resumeState);
-    const game = new Phaser.Game({
-      type: Phaser.CANVAS,
-      parent: host.current,
-      width: GAME.width, height: GAME.height,
-      backgroundColor: '#0b202a',
-      pixelArt: true, roundPixels: true, antialias: false,
-      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: GAME.width, height: GAME.height },
-      physics: { default: 'arcade', arcade: { gravity: { x: 0, y: 0 }, fps: 120, fixedStep: true, debug: false } },
-      scene: [scene],
-      banner: false,
-    });
-    gameRef.current = game;
-    const syncPause = event => {
-      if (event.detail) {
-        game.scene.getScene('Room1')?.clearInput?.();
-        game.loop.sleep();
-      } else game.loop.wake();
-    };
-    window.addEventListener('lfg:pause-change', syncPause);
-    // Development inspection only; no test routes, synthetic input or game rule changes.
-    if (import.meta.env.DEV) window.__MUSEUM_MVP__ = game;
-    return () => {
-      disposed = true; window.removeEventListener('lfg:pause-change', syncPause);
-      if (window.__MUSEUM_MVP__ === game) delete window.__MUSEUM_MVP__;
-      game.destroy(true); gameRef.current = null;
-    };
-  }, []);
-
-  const canvasLabel = t('博物馆展厅。用 WASD 或方向键移动，F2 显示碰撞框，R 回到起点。', 'Museum gallery. Use WASD or arrows to move, F2 for collision bounds, and R to return to the entrance.');
-  useEffect(() => {
-    host.current?.querySelector('canvas')?.setAttribute('aria-label', canvasLabel);
-  }, [canvasLabel, state.ready]);
-
-  useEffect(() => {
-    const openInteraction = event => {
-      if (isGamePaused() || event.code !== 'Space' || event.repeat || event.target instanceof HTMLButtonElement) return;
-      event.preventDefault();
-      const scene = gameRef.current?.scene.getScene('Room1');
-      if (state.nearTreasure && !state.treasureUnlocked) {
-        onTreasureUnlock(scene?.getResumeState() ?? null);
-        return;
-      }
-      if (!state.hiddenExhibitId) return;
-      if (cameraStatus !== 'ready') return;
-      onPoseDemo(state.hiddenExhibitId, scene?.getResumeState() ?? null);
-    };
-    window.addEventListener('keydown', openInteraction);
-    return () => window.removeEventListener('keydown', openInteraction);
-  }, [cameraStatus, onPoseDemo, onTreasureUnlock, state.hiddenExhibitId, state.nearTreasure, state.treasureUnlocked]);
-
-  return <main className="game-shell">
-    <section className="stage-shell" aria-label={t('Museum Heist 游戏区域', 'Museum Heist game area')}>
-      <div ref={host} className="game-host" />
-      <GameplayHud alertLevel={state.alertLevel} />
-      {state.gameOver && <GameOverPanel reason="guard" onRestart={restartGame} onHome={onHome} />}
-      {state.nearTreasure && !state.treasureUnlocked && <p className="room-pose-hint">{t('宝箱就在前方 · 按空格键开始手势解锁', 'Chest ahead · Press Space to unlock')}</p>}
-      {!state.nearTreasure && state.hiddenExhibitId && <p className="room-pose-hint">{cameraStatus === 'ready' ? t('安全遮蔽中 · 按空格键开始姿势扫描', 'In cover · Press Space to scan your pose') : t('安全遮蔽中 · 请检查摄像头权限', 'In cover · Check camera permissions')}</p>}
-      {state.treasureUnlocked && <p className="room-treasure-hint">{t('宝箱已解锁 · 继续前进', 'Chest unlocked · Keep moving')}</p>}
-      {!state.ready && <div className="loading-panel" role={state.error ? 'alert' : 'status'}>
-        <span className="panel-index">ROOM 01</span>
-        <p>{(state.error && t(...state.error)) || t('正在准备展厅与角色素材…', 'Loading the museum gallery…')}</p>
-        {state.error && <button onClick={() => window.location.reload()}>{t('重新加载', 'Reload')}</button>}
-      </div>}
-    </section>
-  </main>;
-}
-
 function App() {
   const t = useGameText();
   const { stream: cameraStream, enable: enableCamera, disable: disableCamera } = useGameCamera();
@@ -193,6 +116,17 @@ function App() {
     setGamePaused(true);
     return () => setGamePaused(false);
   }, [briefing]);
+  useEffect(() => {
+    if (menuOpen && !opening) return;
+    const nextStage = stage === 'museum-exit' ? 'escape' : stage;
+    const image = new Image();
+    image.fetchPriority = opening || stage === 'museum-exit' ? 'low' : 'high';
+    image.src = publicAsset(STAGE_BACKGROUNDS[nextStage]);
+  }, [menuOpen, opening, stage]);
+
+  useEffect(() => {
+    if (!menuOpen && stage === 'escape' && !briefing && cameraStream) void warmVision('hand');
+  }, [menuOpen, stage, briefing, cameraStream]);
   const priorFocus = useRef(null);
   const pause = useCallback(() => {
     playSfx('click', {gain:.65});
@@ -326,18 +260,24 @@ function App() {
     onComplete={startMuseumExit}
   />;
 
-  return <RoomExperience
-    onHome={goHome}
-    resumeState={resumeState}
-    onPoseDemo={(exhibitId, playerState) => {
-      setResumeState(playerState);
-      setActiveExhibitId(exhibitId);
-    }}
-    onTreasureUnlock={(playerState) => {
-      setResumeState(playerState);
-      setTreasureUnlockActive(true);
-    }}
-  />;
+  return <Suspense fallback={<main className="game-shell"><section className="stage-shell">
+    <GameplayHud />
+    <GalleryLoading />
+  </section></main>}>
+    <RoomExperience
+      onRestart={restartGame}
+      onHome={goHome}
+      resumeState={resumeState}
+      onPoseDemo={(exhibitId, playerState) => {
+        setResumeState(playerState);
+        setActiveExhibitId(exhibitId);
+      }}
+      onTreasureUnlock={(playerState) => {
+        setResumeState(playerState);
+        setTreasureUnlockActive(true);
+      }}
+    />
+  </Suspense>;
   }
 
   const goHome = () => {

@@ -60,7 +60,7 @@ export function MainMenu({ onStart }) {
   return <main className="cover"><section className="cover-stage" aria-label={t('主菜单','Main menu')}>
     <picture>
       <source media="(prefers-reduced-motion: reduce)" srcSet={asset('menu_background')}/>
-      <img className="cover-bg" src={publicAsset('menu/museum-menu-loop-pixel-breath.gif')} fetchPriority="high" alt=""/>
+      <img className="cover-bg" src={publicAsset('menu/museum-menu-loop-pixel-breath.webp')} fetchPriority="high" alt=""/>
     </picture>
     <img className="cover-banner" src={asset('title_banner')} alt=""/>
     <img className="cover-title" src={asset(language === 'en' ? 'title_en' : 'title_cn')} alt={t('博物馆潜入','After Closing')}/>

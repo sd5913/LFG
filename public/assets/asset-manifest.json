@@ -41,7 +41,7 @@
     },
     {
         "source":  "../sucai/sculpture.png",
-        "runtime":  "assets/exhibits/sculpture.png",
+        "runtime":  "assets/exhibits/sculpture.webp",
         "width":  1536,
         "height":  1024,
         "hasTransparentPixels":  true,
@@ -49,7 +49,7 @@
     },
     {
         "source":  "user-provided display case reference 1 (transparent sprite extraction)",
-        "runtime":  "assets/exhibits/case-nw-hidden.png",
+        "runtime":  "assets/exhibits/case-nw-hidden.webp",
         "width":  1536,
         "height":  1024,
         "hasTransparentPixels":  true,
@@ -57,7 +57,7 @@
     },
     {
         "source":  "user-provided display case reference 3 (transparent sprite extraction)",
-        "runtime":  "assets/exhibits/case-ne-hidden.png",
+        "runtime":  "assets/exhibits/case-ne-hidden.webp",
         "width":  1536,
         "height":  1024,
         "hasTransparentPixels":  true,
@@ -65,7 +65,7 @@
     },
     {
         "source":  "user-provided display case reference 2 (transparent sprite extraction)",
-        "runtime":  "assets/exhibits/case-sw-hidden.png",
+        "runtime":  "assets/exhibits/case-sw-hidden.webp",
         "width":  1536,
         "height":  1024,
         "hasTransparentPixels":  true,
@@ -73,7 +73,7 @@
     },
     {
         "source":  "user-provided lower-right display case reference (transparent sprite extraction)",
-        "runtime":  "assets/exhibits/case-se-hidden.png",
+        "runtime":  "assets/exhibits/case-se-hidden.webp",
         "width":  1536,
         "height":  1024,
         "hasTransparentPixels":  true,
@@ -81,7 +81,7 @@
     },
     {
         "source":  "user-provided treasure display reference (transparent sprite extraction)",
-        "runtime":  "assets/treasure-display.png",
+        "runtime":  "assets/treasure-display.webp",
         "width":  1536,
         "height":  1024,
         "hasTransparentPixels":  true,

@@ -3,6 +3,7 @@ import {playSfx, startSfxLoop, stopSfxLoop} from '../../src/audio-manager.js';
 installFramePause();
 import { createFrameLocale } from '../../src/game-locale.js';
 import { GAME_CAMERA_EVENT, requestGameCamera, stopGameCamera } from '../../src/game-camera.js';
+import { createLandmarker, warmVision } from '../../src/vision-tracking.js';
 import {DIR_OPPOSITE,TOTAL_LENGTH,HAZARDS,VALVES,routeAt,clamp,JUMP_DURATION,jumpHeight,hazardAt,movementForKey,keyDirection,clampAtLockedValve,steamState,resolveSteamMove,ratSpawnDelay,ratCanBite,CRAWL_STROKE_SECONDS,crawlRate,reachedPipeExit} from './route.js';
 import {ValveGestureSequence} from './gesture-valve.js';
 import {createValveView} from './valve-view.js';
@@ -26,7 +27,8 @@ const PLAYER_ART={
  up_b:{bounds:[80,28,118,216],hatWidth:81},
 };
 const CRAWL_BODY_WIDTH=PLAYER_ART.right.bounds[2]*PLAYER_HAT_WIDTH/PLAYER_ART.right.hatWidth;
-const keys=new Set();const images=new Map();let manifest=null;
+const keys=new Set();const images=new Map();
+let backgroundReady=false, worldReady=false;
 let sharedCameraStream=null;
 let publishedAlert=null;
 const state={
@@ -41,30 +43,41 @@ let foregroundLayer;
 let wasPhysicallyMoving = false;
 const steamWasActive = new Map();
 let valveGestureTurning = false;
-const MP_VERSION='0.10.14';
-const MP_ROOT=`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}`;
-const HAND_MODEL='https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 function sound(freq=570,duration=.12,type='sine'){try{audio??=new (window.AudioContext||window.webkitAudioContext)();const a=audio;if(a.state==='suspended')a.resume().catch(()=>{});const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.0001,a.currentTime);const fx=Math.max(0,Math.min(100,Number(localStorage.getItem("museum-menu-effects")??65)));if(!fx)return;g.gain.exponentialRampToValueAtTime(.075*fx/100,a.currentTime+.015);g.gain.exponentialRampToValueAtTime(.0001,a.currentTime+duration);o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+duration+.01);}catch{}}
 function toast(zh,en){state.toast=[zh,en];state.toastUntil=gameNow()+2600;}
 function playerSegment(){return routeAt(state.s);}
+function loadRoomImage(name, priority='auto'){
+ const img=new Image();
+ img.fetchPriority=priority;
+ img.src='assets/'+name;
+ return img.decode().then(()=>img);
+}
 async function preload(){
  try{
-  const res=await fetch('assets/manifest.json');if(!res.ok)throw new Error('Could not read manifest.json');manifest=await res.json();
-  const names=[ROOM_BACKGROUND,...manifest.sprites.map(s=>s.file),
+  const backgroundLoad=loadRoomImage(ROOM_BACKGROUND,'high').then(background=>{
+   worldCtx.drawImage(background,0,0,WIDTH,HEIGHT);
+   backgroundReady=true;
+   return background;
+  });
+  const spritesLoad=fetch('assets/manifest.json').then(async res=>{
+   if(!res.ok)throw new Error('Could not read manifest.json');
+   const manifest=await res.json();
+   const names=[...manifest.sprites.map(s=>s.file),
    ...Object.keys(PLAYER_ART).map(n=>'thief/'+n+'.png'),
    ...['down','left','right','up'].map(n=>'rats/'+n+'.png'),
-   'overlays/pipe_repairs_ladders.png','overlays/pipe_foreground_braces.png'];
-  await Promise.all([...new Set(names)].map(name=>new Promise((resolve,reject)=>{const img=new Image();img.onload=()=>{images.set(name,img);resolve();};img.onerror=()=>reject(Error('Could not load '+name));img.src='assets/'+name;})));
-  const background=images.get(ROOM_BACKGROUND);
-  worldCtx.drawImage(background,0,0,WIDTH,HEIGHT);
-  for(const sprite of manifest.sprites){const img=images.get(sprite.file);if(img)worldCtx.drawImage(img,sprite.original_x,sprite.original_y,sprite.width,sprite.height);}
-  worldCtx.drawImage(images.get('overlays/pipe_repairs_ladders.png'),0,0,WIDTH,HEIGHT);
+   'overlays/pipe_repairs_ladders.webp','overlays/pipe_foreground_braces.webp'];
+   await Promise.all([...new Set(names)].map(async name=>images.set(name,await loadRoomImage(name))));
+   return manifest.sprites;
+  });
+  const [background,sprites]=await Promise.all([backgroundLoad,spritesLoad]);
+  for(const sprite of sprites){const img=images.get(sprite.file);if(img)worldCtx.drawImage(img,sprite.original_x,sprite.original_y,sprite.width,sprite.height);}
+  worldCtx.drawImage(images.get('overlays/pipe_repairs_ladders.webp'),0,0,WIDTH,HEIGHT);
 
   foregroundLayer=document.createElement('canvas');
   foregroundLayer.width=WIDTH;foregroundLayer.height=HEIGHT;
   const foregroundCtx=foregroundLayer.getContext('2d');
-  foregroundCtx.drawImage(images.get('overlays/pipe_foreground_braces.png'),0,0);
-  for(const sprite of manifest.sprites){
+  foregroundCtx.drawImage(images.get('overlays/pipe_foreground_braces.webp'),0,0);
+  for(const sprite of sprites){
    if(!sprite.top_rail_cutout)continue;
    const [offsetX,offsetY,width,height]=sprite.top_rail_cutout;
    const x=sprite.original_x+offsetX,y=sprite.original_y+offsetY;
@@ -72,10 +85,13 @@ async function preload(){
    worldCtx.drawImage(background,x,y,width,height,x,y,width,height);
    foregroundCtx.clearRect(x,y,width,height);
   }
+  worldReady=true;
+  return true;
  }catch(err){
   setText('load-error-detail','请重新加载页面并检查游戏资源。','Reload the page and check that the game assets are available.');
   $('load-error').hidden=false;
   console.error(err);
+  return false;
  }
 }
 function pointerInput(k,on){if(on){keys.add(k);if(k==='KeyE')openNearbyValve();if(k==='Space')startJump();}else keys.delete(k);}
@@ -102,7 +118,7 @@ function restart(){
  state.rats=[];state.ratId=0;state.nextRatSpawn=ratSpawnDelay();state.valveModes={};wasPhysicallyMoving=false;steamWasActive.clear();toast('重新开始：沿下水管道潜入！', 'Restarted. Follow the pipes into the museum!');
 }
 function startJump(){
- if(!state.running||state.modalValve||state.hurtTimer>0)return;
+ if(!worldReady||!state.running||state.modalValve||state.hurtTimer>0)return;
  if(state.jump!==null){
   if(state.jump>=JUMP_DURATION-LANDING_INPUT_WINDOW)state.jumpQueued=true;
   return;
@@ -137,7 +153,7 @@ function finishCaught(){
  }
 }
 function openNearbyValve(){
- if(state.modalValve||!state.running||state.hurtTimer>0)return;
+ if(!worldReady||state.modalValve||!state.running||state.hurtTimer>0)return;
  const valve=VALVES.find(v=>!state.opened[v.id]&&Math.abs(state.s-v.at)<139);
  if(!valve){toast('附近没有需要开启的阀门。', 'There is no locked valve nearby.');return;}
  state.modalValve=valve;state.simHeld=false;state.keydownSimAt=null;state.jumpQueued=false;state.handSeq.reset();
@@ -258,7 +274,8 @@ function canvasGameFont(size) {
 }
 function drawWorld(now){
  ctx.clearRect(0,0,WIDTH,HEIGHT);
- if(manifest)ctx.drawImage(worldLayer,0,0); else {ctx.fillStyle='#11344a';ctx.fillRect(0,0,WIDTH,HEIGHT);}
+ if(backgroundReady)ctx.drawImage(worldLayer,0,0); else {ctx.fillStyle='#11344a';ctx.fillRect(0,0,WIDTH,HEIGHT);}
+ if(!worldReady)return;
  const seconds=now/1000;
  for(const h of HAZARDS){
   const p=routeAt(h.center),vent=steamState(h,state.elapsed);
@@ -328,7 +345,7 @@ function drawPlayer(){
  ctx.drawImage(im,...bounds,x-width/2,y-spriteHeight/2+bob,width,spriteHeight);
  ctx.restore();
 }
-function frame(){const now=gameNow();if(isGamePaused()){drawWorld(now);requestAnimationFrame(frame);return;}const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
+function frame(){const now=gameNow();if(!worldReady||isGamePaused()){drawWorld(now);requestAnimationFrame(frame);return;}const dt=state.lastTime?Math.min(.04,Math.max(0,(now-state.lastTime)/1000)):0;state.lastTime=now;updateGame(dt,now);publishAlert();drawWorld(now);if(state.modalValve){updateSimHold(now);updateCamera(now);}requestAnimationFrame(frame);}
 function updateSimHold(now){if(state.simHeld){const pct=clamp((now-state.keydownSimAt)/1200,0,1);valveView.renderSimulation(pct);if(pct>=1){state.simHeld=false;finishValve('keyboard-simulation');}}else valveView.renderSimulation(0);}
 async function startHandCamera(){
  if(!state.modalValve||$('camera-start').disabled||(EMBEDDED&&!sharedCameraStream))return;
@@ -338,17 +355,16 @@ async function startHandCamera(){
   const stream=sharedStream??await requestGameCamera();
   if(attempt!==state.cameraAttempt){if(!sharedStream)stopGameCamera(stream);return;}
   state.stream=stream;state.ownsStream=!sharedStream;
-  const video=$('valve-video');video.srcObject=stream;await video.play();
-  if(!state.handModel&&attempt===state.cameraAttempt){
-   const mp=await import(MP_ROOT);
-   const vision=await mp.FilesetResolver.forVisionTasks(MP_ROOT+'/wasm');
-   const opts={baseOptions:{modelAssetPath:HAND_MODEL,delegate:'GPU'},runningMode:'VIDEO',numHands:1,minHandDetectionConfidence:.52,minHandPresenceConfidence:.5,minTrackingConfidence:.5};
-   let model;
-   try{model=await mp.HandLandmarker.createFromOptions(vision,opts);}
-   catch{model=await mp.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{modelAssetPath:HAND_MODEL,delegate:'CPU'}});}
-   if(attempt!==state.cameraAttempt){model.close();return;}
-   state.handModel=model;
-  }
+  const video=$('valve-video');video.srcObject=stream;
+  await Promise.all([
+   video.play(),
+   state.handModel || createLandmarker('hand', {
+    numHands:1,minHandDetectionConfidence:.52,minHandPresenceConfidence:.5,minTrackingConfidence:.5,
+   }, () => attempt===state.cameraAttempt).then(model => {
+    if(attempt!==state.cameraAttempt)model?.close();
+    else state.handModel=model;
+   }),
+  ]);
   if(attempt!==state.cameraAttempt)return;
   state.handCameraActive=true;state.handSeq.reset();state.lastVideoTime=-1;state.lastHandAt=0;$('camera-start').disabled=true;$('camera-stop').disabled=false;
   valveView.setCamera('active');
@@ -388,10 +404,12 @@ if(EMBEDDED){
  window.addEventListener(GAME_CAMERA_EVENT,({detail:stream})=>{
   if(sharedCameraStream===stream)return;
   sharedCameraStream=stream;
+  if(stream)void roomAssets.then(ready => ready && sharedCameraStream && warmVision('hand'));
   if(!state.modalValve)return;
   stopHandCamera();
   if(sharedCameraStream)startHandCamera();
   else showValveCameraHint();
  });
 }
-preload();requestAnimationFrame(frame);
+const roomAssets=preload();
+requestAnimationFrame(frame);

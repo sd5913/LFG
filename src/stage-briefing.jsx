@@ -7,11 +7,11 @@ export function StageBriefing({ stage, onClose }) {
   const t = useGameText();
   const closeButton = useRef(null);
   useEffect(() => { closeButton.current?.focus(); }, [stage]);
-  const image = publicAsset(`stage-briefing/${stage}-${language === 'en' ? 'en' : 'zh'}.png`);
+  const image = publicAsset(`stage-briefing/${stage}-${language === 'en' ? 'en' : 'zh'}.webp`);
   return <div className="stage-briefing-backdrop" role="dialog" aria-modal="true"
     aria-label={t('关卡玩法说明', 'Level instructions')}>
     <div className="stage-briefing-card">
-      <img src={image} alt={t('关卡玩法说明图', 'Level instructions')} draggable="false" />
+      <img src={image} fetchPriority="high" alt={t('关卡玩法说明图', 'Level instructions')} draggable="false" />
       <button ref={closeButton} type="button" className="stage-briefing-close" onClick={onClose}>
         {t('关闭', 'Close')}
       </button>

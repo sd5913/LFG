@@ -34,7 +34,7 @@ export const PLAYER_ART = Object.freeze({
 });
 
 export const PLAYER_JUMP_ART = Object.freeze({
-  file: 'assets/player-actions/jump.png', bounds: [362, 270, 1882, 1822],
+  file: 'assets/player-actions/jump.webp', bounds: [362, 270, 1882, 1822],
 });
 
 export const GUARD = Object.freeze({
@@ -81,17 +81,17 @@ export const GUARD_ART = Object.freeze({
 export const WALKABLE = Object.freeze(roomRect({ x: 62, y: 195, width: 1546, height: 670 }));
 
 export const DISPLAY_CASES = Object.freeze([
-  { id: 'case-nw', x: 405, bottom: 451, width: 280, hiddenFile: 'assets/exhibits/case-nw-hidden.png', hiddenBounds: [347, 209, 843, 606] },
-  { id: 'case-ne', x: 1025, bottom: 463, width: 280, hiddenFile: 'assets/exhibits/case-ne-hidden.png', hiddenBounds: [347, 210, 843, 604] },
-  { id: 'case-sw', x: 544, bottom: 733, width: 280, hiddenFile: 'assets/exhibits/case-sw-hidden.png', hiddenBounds: [348, 208, 841, 605] },
-  { id: 'case-se', x: 1091, bottom: 796, width: 280, hiddenFile: 'assets/exhibits/case-se-hidden.png', hiddenBounds: [346, 209, 845, 605] },
+  { id: 'case-nw', x: 405, bottom: 451, width: 280, hiddenFile: 'assets/exhibits/case-nw-hidden.webp', hiddenBounds: [347, 209, 843, 606] },
+  { id: 'case-ne', x: 1025, bottom: 463, width: 280, hiddenFile: 'assets/exhibits/case-ne-hidden.webp', hiddenBounds: [347, 210, 843, 604] },
+  { id: 'case-sw', x: 544, bottom: 733, width: 280, hiddenFile: 'assets/exhibits/case-sw-hidden.webp', hiddenBounds: [348, 208, 841, 605] },
+  { id: 'case-se', x: 1091, bottom: 796, width: 280, hiddenFile: 'assets/exhibits/case-se-hidden.webp', hiddenBounds: [346, 209, 845, 605] },
 ]);
 
 // The treasure presentation sits in the upper-right alcove. Its physical body
 // is deliberately only the low plinth: the player can pass visually behind
 // the taller display but cannot walk through its base.
 export const TREASURE_DISPLAY = Object.freeze({
-  id: 'treasure-display', file: 'assets/treasure-display.png',
+  id: 'treasure-display', file: 'assets/treasure-display.webp',
   x: 1450, bottom: 394, width: 344, height: 229,
   collision: { x: 1286, y: 360, width: 328, height: 34 },
 });
@@ -143,7 +143,7 @@ export const OBSTACLES = Object.freeze([
 ]);
 
 export const SCULPTURE_ART = Object.freeze({
-  file: 'assets/exhibits/sculpture.png', bounds: [348, 211, 841, 602],
+  file: 'assets/exhibits/sculpture.webp', bounds: [348, 211, 841, 602],
 });
 
 // Independent underlay: registration describes the exhibit rectangle in this

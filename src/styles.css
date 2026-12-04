@@ -186,7 +186,7 @@ button { font: inherit; }
 .escape-stage img { position: absolute; display: block; max-width: none; image-rendering: pixelated; user-select: none; }
 .escape-background { position: absolute; z-index: 0; inset: 0; background-color: #0a263a; background-image: url('/street-escape/street-night-loop-dark.webp'); background-repeat: repeat-x; background-size: auto 100%; image-rendering: pixelated; }
 .escape-night-wash { position: absolute; z-index: 1; inset: 0; background: linear-gradient(90deg, #00111c52, transparent 35%, #03131e33 70%, #00111c66), linear-gradient(180deg, #02101f40, transparent 47%, #0209126b); pointer-events: none; }
-.escape-road { position: absolute; z-index: 2; inset: var(--road-top) 0 auto; background: url('/street-escape/road-stone-tile.png') repeat-x left top; filter: brightness(1.16) contrast(1.04); image-rendering: pixelated; }
+.escape-road { position: absolute; z-index: 2; inset: var(--road-top) 0 auto; background: url('/street-escape/road-stone-tile.webp') repeat-x left top; filter: brightness(1.16) contrast(1.04); image-rendering: pixelated; }
 .escape-start, .escape-obstacle, .escape-van, .escape-guard { bottom: calc(100% - var(--road-top) - var(--ground-offset)); }
 .escape-start { z-index: 3; filter: brightness(1.12) drop-shadow(0 5px 0 #04101a); }
 .escape-obstacle { z-index: 5; height: auto; filter: brightness(1.16) contrast(1.04) drop-shadow(0 4px 0 #020b12); }
@@ -374,7 +374,7 @@ button { font: inherit; }
   z-index: 55; top: 2.2%; left: 50%; width: 44%; height: 8.5%;
   transform: translateX(-50%); box-sizing: border-box; pointer-events: none;
   border: 1px solid #b38a54; box-shadow: 0 2px 0 #091321, inset 0 0 0 1px #0c1726;
-  background: #0b1d2d url('/stealth-ui/top_hud_background.png') center / 100% 100% no-repeat;
+  background: #0b1d2d url('/stealth-ui/top_hud_background.webp') center / 100% 100% no-repeat;
 }
 .escape-run-progress .escape-route-line { flex: none; width: 73%; margin: 0 auto; height: clamp(2px, .32vw, 5px); }
 .escape-run-progress .escape-route-player { width: 9%; height: auto; z-index: 3; transform: translate(-50%, -50%); }

@@ -51,10 +51,10 @@ test('four transparent directional sources and four equally sized display cases 
   assert.equal(OBSTACLES.filter(item=>item.id.startsWith('case-')).length,4);
   assert.ok(DISPLAY_CASES.every(item => item.width === DISPLAY_CASES[0].width));
   assert.deepEqual(DISPLAY_CASES.map(item => item.hiddenFile), [
-    'assets/exhibits/case-nw-hidden.png',
-    'assets/exhibits/case-ne-hidden.png',
-    'assets/exhibits/case-sw-hidden.png',
-    'assets/exhibits/case-se-hidden.png',
+    'assets/exhibits/case-nw-hidden.webp',
+    'assets/exhibits/case-ne-hidden.webp',
+    'assets/exhibits/case-sw-hidden.webp',
+    'assets/exhibits/case-se-hidden.webp',
   ]);
   for (const { hiddenBounds } of DISPLAY_CASES) {
     assert.equal(hiddenBounds.length, 4);

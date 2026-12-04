@@ -2,13 +2,11 @@ import { isGamePaused, gameNow } from './game-pause.js';
 import {playSfx,startSfxLoop,stopSfxLoop} from './audio-manager.js';
 import { publicAsset } from './public-asset.js';
 import { hasLiveVideo } from './game-camera.js';
+import { createLandmarker } from './vision-tracking.js';
 import { GameplayHud } from './gameplay-hud.jsx';
 import { useGameText } from './use-game-language.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-const TASKS_VERSION = '0.10.14';
-const WASM_ROOT = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/wasm`;
-const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const HOLD_DURATION_MS = 2000;
 const SCAN_DURATION_MS = 20000;
 const JITTER_GRACE_MS = 380;
@@ -19,14 +17,14 @@ const ASSET_ROOT = publicAsset('stealth-ui');
 const EXHIBIT_POSE_CONFIGS = Object.freeze({
   'case-nw': {
     title: ['鸟首祈祷雕像', 'Bird-headed prayer statue'], instruction: ['双手在胸前交握，保持不动', 'Clasp both hands at your chest and hold still'],
-    referenceImage: publicAsset('assets/exhibits/case-nw-hidden.png'),
+    referenceImage: publicAsset('assets/exhibits/case-nw-hidden.webp'),
     // Low, nearly central elbows make both palms meet at the sternum.
     left: { upper: [-0.18, 0.98], forearm: [0.94, -0.34] },
     right: { upper: [0.18, 0.98], forearm: [-0.94, -0.34] },
   },
   'case-sw': {
     title: ['持卷轴雕像', 'Scroll-bearing statue'], instruction: ['双手在胸前捧起卷轴，保持不动', 'Hold an imaginary scroll at chest height and stay still'],
-    referenceImage: publicAsset('assets/exhibits/case-sw-hidden.png'),
+    referenceImage: publicAsset('assets/exhibits/case-sw-hidden.webp'),
     // Unlike the prayer pose, elbows open out and each hand stays on one side
     // of the imaginary scroll instead of meeting in the centre.
     left: { upper: [-0.8, 0.6], forearm: [1, -0.1] },
@@ -34,7 +32,7 @@ const EXHIBIT_POSE_CONFIGS = Object.freeze({
   },
   'case-ne': {
     title: ['星月抚额雕像', 'Crescent statue'], instruction: ['左手轻扶额角，右手自然收于腹前', 'Touch your left temple and rest your right hand at your abdomen'],
-    referenceImage: publicAsset('assets/exhibits/case-ne-hidden.png'),
+    referenceImage: publicAsset('assets/exhibits/case-ne-hidden.webp'),
     // The raised hand stops beside the forehead, never above the head.
     left: { upper: [-0.6, -0.42], forearm: [0.54, -0.84] },
     right: { upper: [0.5, 0.76], forearm: [-0.86, -0.18] },
@@ -42,7 +40,7 @@ const EXHIBIT_POSE_CONFIGS = Object.freeze({
   },
   'case-se': {
     title: ['宝石抱臂雕像', 'Jeweled statue'], instruction: ['左臂斜搭右肩，右手自然垂于腹前', 'Cross your left arm to your right shoulder and lower your right hand to your abdomen'],
-    referenceImage: publicAsset('assets/exhibits/case-se-hidden.png'),
+    referenceImage: publicAsset('assets/exhibits/case-se-hidden.webp'),
     // This statue has one arm across the chest and the other relaxed at the waist.
     left: { upper: [0.48, 0.64], forearm: [0.55, -0.78] },
     // Keep the resting hand visibly outside the crossed arm, avoiding overlap.
@@ -307,19 +305,17 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
     async function startScanner() {
       setStatus(['正在连接扫描器…', 'Connecting to the scanner…']);
       try {
-        const { FilesetResolver, PoseLandmarker } = await import(`https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}`);
-        if (cancelled) return;
-        const vision = await FilesetResolver.forVisionTasks(WASM_ROOT);
-        if (cancelled) return;
-        const options = { baseOptions: { modelAssetPath: MODEL_URL, delegate: 'GPU' }, runningMode: 'VIDEO', numPoses: 1, minPoseDetectionConfidence: 0.55, minPosePresenceConfidence: 0.55, minTrackingConfidence: 0.5 };
-        let model;
-        try { model = await PoseLandmarker.createFromOptions(vision, options); }
-        catch { model = await PoseLandmarker.createFromOptions(vision, { ...options, baseOptions: { modelAssetPath: MODEL_URL, delegate: 'CPU' } }); }
-        if (cancelled) { model.close(); return; }
-        landmarkerRef.current = model;
         streamRef.current = cameraStream;
         video.srcObject = cameraStream;
-        await video.play();
+        await Promise.all([
+          video.play(),
+          createLandmarker('pose', {
+            numPoses: 1, minPoseDetectionConfidence: .55, minPosePresenceConfidence: .55, minTrackingConfidence: .5,
+          }, () => !cancelled).then(model => {
+            if (cancelled) model?.close();
+            else landmarkerRef.current = model;
+          }),
+        ]);
         if (cancelled) return;
         lastVideoTimeRef.current = -1;
         actionStartedAtRef.current = gameNow() - elapsedRef.current;
@@ -329,6 +325,7 @@ export function PoseShadowDemo({ exhibitId, cameraStream, onComplete, alertLevel
         animationFrameRef.current = requestAnimationFrame(detectFrame);
       } catch {
         if (cancelled) return;
+        cancelled = true;
         releaseScanner();
         setError(true);
         setStatus(['扫描器连接失败', 'Could not connect to the scanner']);

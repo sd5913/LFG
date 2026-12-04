@@ -3,6 +3,7 @@ import {playSfx} from '../src/audio-manager.js';
 installFramePause();
 import { createFrameLocale } from '../src/game-locale.js';
 import { GAME_CAMERA_EVENT, hasLiveVideo, requestGameCamera, stopGameCamera } from '../src/game-camera.js';
+import { createLandmarker } from '../src/vision-tracking.js';
 const $ = id => document.getElementById(id);
 const {t, setText} = createFrameLocale();
 const ROUND_PAUSE_MS = 3000;
@@ -10,9 +11,9 @@ const inStreetEscape = window.parent !== window;
 const names = {rock:['石头','Rock'],paper:['布','Paper'],scissors:['剪刀','Scissors']};
 const beats = {rock:'scissors',paper:'rock',scissors:'paper'};
 const policeGestureArt = {
-  rock: new URL('./assets/police-rock.png', import.meta.url).href,
-  paper: new URL('./assets/police-paper.png', import.meta.url).href,
-  scissors: new URL('./assets/police-scissors.png', import.meta.url).href,
+  rock: new URL('./assets/police-rock.webp', import.meta.url).href,
+  paper: new URL('./assets/police-paper.webp', import.meta.url).href,
+  scissors: new URL('./assets/police-scissors.webp', import.meta.url).href,
 };
 const edges = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],[9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
 const state = {mode:'idle',stream:null,ownsStream:false,model:null,lastVideo:-1,detected:null,stable:null,frames:0,selected:'paper',timer:null,gestureTimer:null,revealTimer:null,roundPause:null,raf:0,round:0,playerWins:0,policeWins:0,history:[]};
@@ -72,23 +73,16 @@ async function loadCamera(sharedStream, attempt){
   state.ownsStream = !sharedStream;
   state.stream = stream;
   $video.srcObject = stream;
-  await $video.play();
+  await Promise.all([
+    $video.play(),
+    createLandmarker('hand', { numHands: 1 }, () => attempt === cameraAttempt).then(model => {
+      if (attempt !== cameraAttempt) model?.close();
+      else state.model = model;
+    }),
+  ]);
   if (attempt !== cameraAttempt) return false;
   $canvas.width = $video.videoWidth;
   $canvas.height = $video.videoHeight;
-  const mp=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/+esm');
-  if (attempt !== cameraAttempt) return false;
-  const vision=await mp.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
-  if (attempt !== cameraAttempt) return false;
-  const opts={baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task',delegate:'GPU'},runningMode:'VIDEO',numHands:1};
-  let model;
-  try{
-    model=await mp.HandLandmarker.createFromOptions(vision,opts);
-  }catch{
-    model=await mp.HandLandmarker.createFromOptions(vision,{...opts,baseOptions:{...opts.baseOptions,delegate:'CPU'}});
-  }
-  if (attempt !== cameraAttempt) { model.close(); return false; }
-  state.model=model;
   state.mode='camera';setText('camera-status', '实时识别中', 'Live detection');document.querySelector('.preview').classList.add('ready');scan();
   return true;
 }

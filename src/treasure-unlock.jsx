@@ -1,6 +1,7 @@
 import { isGamePaused, gameNow, gameTimeout } from './game-pause.js';
 import { publicAsset } from './public-asset.js';
 import { hasLiveVideo } from './game-camera.js';
+import { createLandmarker } from './vision-tracking.js';
 import { GameplayHud } from './gameplay-hud.jsx';
 import { useGameText } from './use-game-language.js';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -8,10 +9,6 @@ import {playSfx} from './audio-manager.js';
 import { analyzeHand, GESTURES, HAND_EDGES } from './hand-gestures.js';
 import { STEPS, UnlockMachine, ROTATION_TARGET_DEGREES } from './unlock-machine.js';
 
-const TASKS_VERSION = '0.10.14';
-const MEDIAPIPE_MODULE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}`;
-const WASM_ROOT = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_VERSION}/wasm`;
-const HAND_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const ASSET_ROOT = publicAsset('unlock-ui');
 const CARD_ASSETS = ['gesture_step_01_index', 'gesture_step_02_pinch', 'gesture_step_03_fist', 'gesture_step_04_side_fist'];
 const TARGET_ASSETS = ['gesture_index_gold.png', 'gesture-pinch-closed.svg', 'gesture_fist_gold.png', 'gesture-fist-rotate.svg'];
@@ -45,12 +42,12 @@ function ChestUnlockSequence({ phase }) {
   return <section className={`unlock-chest-sequence ${phase}`} aria-live="polite" aria-label={phase === 'animation' ? t('宝箱开启中', 'Opening the chest') : t('偷取宝藏成功', 'Treasure secured')}>
     <span className="unlock-alert-paused">{t('警戒已暂停', 'Alert paused')}</span>
     <div className="unlock-chest-animation" aria-hidden="true">
-      <img className="unlock-chest-closed" src={publicAsset('unlock-animation/chest_closed.png')} alt="" />
-      <img className="unlock-chest-open" src={publicAsset('unlock-animation/chest_open.png')} alt="" />
-      <div className="unlock-chest-lid"><img src={publicAsset('unlock-animation/chest_closed.png')} alt="" /></div>
+      <img className="unlock-chest-closed" src={publicAsset('unlock-animation/chest_closed.webp')} alt="" />
+      <img className="unlock-chest-open" src={publicAsset('unlock-animation/chest_open.webp')} alt="" />
+      <div className="unlock-chest-lid"><img src={publicAsset('unlock-animation/chest_closed.webp')} alt="" /></div>
       <div className="unlock-chest-dial">
         <img className="unlock-chest-hub" src={`${ASSET_ROOT}/dial_base_new.png`} alt="" />
-        <img className="unlock-chest-rotor" src={`${ASSET_ROOT}/dial_ring_new.png`} alt="" />
+        <img className="unlock-chest-rotor" src={`${ASSET_ROOT}/dial_ring_new.webp`} alt="" />
         <img className="unlock-chest-pointer" src={`${ASSET_ROOT}/dial_arrow_new.png`} alt="" />
       </div>
     </div>
@@ -119,24 +116,23 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
       setStatus(['正在启动识别…', 'Starting detection…']);
       setMessage(['正在加载本地手势识别模型。', 'Loading the local gesture model.']);
       try {
-        const mediapipe = await import(MEDIAPIPE_MODULE);
-        if (cancelled) return;
-        const vision = await mediapipe.FilesetResolver.forVisionTasks(WASM_ROOT);
-        if (cancelled) return;
-        const options = { baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'GPU' }, runningMode: 'VIDEO', numHands: 1, minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .5 };
-        let model;
-        try { model = await mediapipe.HandLandmarker.createFromOptions(vision, options); }
-        catch { model = await mediapipe.HandLandmarker.createFromOptions(vision, { ...options, baseOptions: { modelAssetPath: HAND_MODEL_URL, delegate: 'CPU' } }); }
-        if (cancelled) { model.close(); return; }
-        landmarkerRef.current = model;
         video.srcObject = cameraStream;
-        await video.play();
+        await Promise.all([
+          video.play(),
+          createLandmarker('hand', {
+            numHands: 1, minHandDetectionConfidence: .5, minHandPresenceConfidence: .5, minTrackingConfidence: .5,
+          }, () => !cancelled).then(model => {
+            if (cancelled) model?.close();
+            else landmarkerRef.current = model;
+          }),
+        ]);
         if (cancelled) return;
         lastVideoTimeRef.current = -1; lastInferenceRef.current = 0; gestureRef.current = GESTURES.NONE;
         setScanning(true); setStatus(['本地识别已开启', 'Live gesture detection']);
         setMessage(['请在镜头前完成当前目标手势。', 'Show the target gesture to the camera.']);
       } catch (error) {
         if (cancelled) return;
+        cancelled = true;
         releaseSensor();
         setStatus(['识别启动失败', 'Could not start detection']);
         setMessage(['请检查网络和摄像头权限。', 'Check your connection and camera permissions.']);
@@ -210,7 +206,7 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
     <section className="stage-shell unlock-frame">
       <GameplayHud alertLevel={alertLevel} />
       <section className="unlock-stage" aria-label={t('四步手势解锁界面', 'Four-step gesture lock')}>
-      <img className="unlock-static-shell" src={`${ASSET_ROOT}/ui_static_shell.png`} alt="" />
+      <img className="unlock-static-shell" src={`${ASSET_ROOT}/ui_static_shell.webp`} alt="" />
       <div className="unlock-top-cards" aria-label={t('解锁步骤', 'Unlock steps')}>{CARD_ASSETS.map((asset, index) => {
         const state = snapshot.unlocked || index < snapshot.stepIndex ? 'completed' : (scanning || snapshot.stepIndex > 0) && index === current ? 'selected' : 'idle';
         return <div className={`unlock-gesture-card ${state}`} style={{ left: `${CARD_LEFTS[index]}%` }} key={asset}>
@@ -227,7 +223,7 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
       </section>
       <section className={`unlock-dial ${matching || (current === 3 && snapshot.progress > 0) ? 'active' : ''} ${current === 3 && !snapshot.unlocked ? 'rotating' : ''}`} aria-label={t('解锁转盘', 'Combination dial')}>
         <img className="unlock-dial-hub" src={`${ASSET_ROOT}/dial_base_new.png`} alt={t('钥匙孔', 'Keyhole')} />
-        <img className="unlock-dial-rotor" style={{ transform: `rotate(${current === 3 ? Math.min(snapshot.rotationDegrees, ROTATION_TARGET_DEGREES) : Math.min(18, (current + snapshot.progress) * 6)}deg)` }} src={`${ASSET_ROOT}/dial_ring_new.png`} alt={t('解锁转盘', 'Combination dial')} />
+        <img className="unlock-dial-rotor" style={{ transform: `rotate(${current === 3 ? Math.min(snapshot.rotationDegrees, ROTATION_TARGET_DEGREES) : Math.min(18, (current + snapshot.progress) * 6)}deg)` }} src={`${ASSET_ROOT}/dial_ring_new.webp`} alt={t('解锁转盘', 'Combination dial')} />
         <img className="unlock-dial-pointer" src={`${ASSET_ROOT}/dial_arrow_new.png`} alt="" />
       </section>
       <section className={`unlock-instruction ${current === 3 && !snapshot.unlocked ? 'rotate' : ''}`} aria-label={t('当前目标手势', 'Target gesture')}>

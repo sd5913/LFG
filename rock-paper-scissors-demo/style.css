@@ -6,7 +6,7 @@
 .gesture-panel,
 .scan-panel {
   border: 0;
-  background: url('assets/rps-panel-frame.png') center / 105% 124% no-repeat;
+  background: url('assets/rps-panel-frame.webp') center / 105% 124% no-repeat;
   box-shadow: none;
   clip-path: none;
   padding: 16px clamp(16px, 2.4vw, 32px);
@@ -39,7 +39,7 @@
 .count.outcome-tie{color:#ffe28e}
 
 /* RPS showdown layout: supplied museum hall, custom portraits, and a central VS plaque. */
-.game{background:#071426 url('assets/rps-hall.png') center/cover no-repeat}
+.game{background:#071426 url('assets/rps-hall.webp') center/cover no-repeat}
 .room{display:none}
 .arena{grid-template-columns:minmax(220px,1fr) 250px minmax(220px,1fr);min-height:348px;align-items:center}
 .portrait{height:270px;max-width:292px;box-shadow:none;overflow:visible}

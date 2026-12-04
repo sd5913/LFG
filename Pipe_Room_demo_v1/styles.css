@@ -171,11 +171,11 @@
 }
 .valve-housing {
   --x: 446; --y: 124; --w: 203; --h: 215;
-  --skin: url('./valve-gesture-ui-kit/png/valve-housing.png');
+  --skin: url('./valve-gesture-ui-kit/webp/valve-housing.webp');
 }
 .valve-wheel {
   --x: 471; --y: 159; --w: 153; --h: 153;
-  --skin: url('./valve-gesture-ui-kit/png/valve-wheel.png');
+  --skin: url('./valve-gesture-ui-kit/webp/valve-wheel.webp');
   transform: rotate(var(--wheel-angle, 0deg));
 }
 .valve-arrow {

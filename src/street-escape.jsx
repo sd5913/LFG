@@ -24,7 +24,7 @@ function EscapeHealth({ health, hidden }) {
     aria-valuemin={0} aria-valuemax={STREET_MAX_HEALTH} aria-valuenow={health}>
     {Array.from({length: STREET_MAX_HEALTH}, (_, index) =>
       <div key={index} className={'escape-heart' + (index >= health ? ' lost' : '')}>
-        <img src={publicAsset('street-escape/hp.png')} alt="" />
+        <img src={publicAsset('street-escape/hp.webp')} alt="" />
       </div>
     )}
   </div>;
@@ -33,7 +33,7 @@ function EscapeHealth({ health, hidden }) {
 function EscapeRunProgress({ progress }) {
   const t = useGameText();
   return <div className="escape-route-hud escape-run-progress">
-    <img className="escape-route-start" src={publicAsset('street-escape/start-museum-service-exit.png')} alt={t('博物馆出口', 'Museum exit')} />
+    <img className="escape-route-start" src={publicAsset('street-escape/start-museum-service-exit.webp')} alt={t('博物馆出口', 'Museum exit')} />
     <div className="escape-route-line" role="progressbar" aria-label={t('逃离进度', 'Escape progress')}
       aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress)}>
       <span className="escape-route-fill" style={{ width: `${progress}%` }} />
@@ -43,7 +43,7 @@ function EscapeRunProgress({ progress }) {
       <img className="escape-route-player" style={{ left: `${progress}%` }}
         src={publicAsset('stealth-ui/player_marker.png')} alt={t('小偷当前位置', 'Thief’s location')} />
     </div>
-    <img className="escape-route-van" src={publicAsset('street-escape/end-getaway-van.png')} alt={t('接应车', 'Getaway van')} />
+    <img className="escape-route-van" src={publicAsset('street-escape/end-getaway-van.webp')} alt={t('接应车', 'Getaway van')} />
   </div>;
 }
 // The 317×302 road tile is cropped from the 2172px-wide gap artwork.
@@ -58,12 +58,12 @@ const PLAYER_LOCK_SCREEN_X = VIEW_WIDTH / 3;
 const isControlInput = (event) => event.key === 'Control' || event.code === 'Control' || event.code === 'ControlLeft' || event.code === 'ControlRight';
 // These are deliberately named after the supplied action references:
 // attachment one = Space jump, attachment two = Control crouch.
-const JUMP_PLAYER_ART = publicAsset('assets/player-actions/jump.png');
-const CROUCH_PLAYER_ART = publicAsset('assets/player-actions/crouch.png');
+const JUMP_PLAYER_ART = publicAsset('assets/player-actions/jump.webp');
+const CROUCH_PLAYER_ART = publicAsset('assets/player-actions/crouch.webp');
 const GUARD_ACTION_ART = {
   run: publicAsset('assets/guard/right.png'),
-  jump: publicAsset('street-escape/guard_jump.png'),
-  crouch: publicAsset('street-escape/guard_crouch.png'),
+  jump: publicAsset('street-escape/guard_jump.webp'),
+  crouch: publicAsset('street-escape/guard_crouch.webp'),
 };
 
 const isSpaceInput = ({ code, key }) => code === 'Space' || key === ' ';
@@ -81,9 +81,9 @@ const moduleLabel = {
 
 // Measure transparent padding separately from the world collision bounds.
 const obstacleArt = {
-  [MODULE_TYPES.SHORT_JUMP]: { src: publicAsset('street-escape/jump-short-barricade.png'), width: SHORT_BARRICADE_ART_WIDTH, sourceWidth: 1536, leftPadding: 456, bottomPadding: 249 },
-  [MODULE_TYPES.SHORT_CROUCH]: { src: publicAsset('street-escape/crouch-short-awning.png'), width: 224, sourceWidth: 1536, leftPadding: 207, bottomPadding: 218 },
-  [MODULE_TYPES.LONG_CROUCH]: { src: publicAsset('street-escape/crouch-long-scaffold.png'), width: 550, sourceWidth: 2172, leftPadding: 40, bottomPadding: 196 },
+  [MODULE_TYPES.SHORT_JUMP]: { src: publicAsset('street-escape/jump-short-barricade.webp'), width: SHORT_BARRICADE_ART_WIDTH, sourceWidth: 1536, leftPadding: 456, bottomPadding: 249 },
+  [MODULE_TYPES.SHORT_CROUCH]: { src: publicAsset('street-escape/crouch-short-awning.webp'), width: 224, sourceWidth: 1536, leftPadding: 207, bottomPadding: 218 },
+  [MODULE_TYPES.LONG_CROUCH]: { src: publicAsset('street-escape/crouch-long-scaffold.webp'), width: 550, sourceWidth: 2172, leftPadding: 40, bottomPadding: 196 },
 };
 
 function obstacleFront({ type, collision }) {
@@ -173,7 +173,7 @@ function RoadGap({ collision, camera }) {
     width: `${(ROAD_GAP_ART_WIDTH / VIEW_WIDTH) * 100}%`,
     top: `calc(var(--road-top) - ${(ROAD_TILE_SOURCE_TOP * ROAD_TILE_SCALE / VIEW_HEIGHT) * 100}%)`,
   };
-  const art = publicAsset('street-escape/jump-long-road-gap.png');
+  const art = publicAsset('street-escape/jump-long-road-gap.webp');
   // Align the ledges to the tile's source row. The road tiles extend up to the
   // warning posts, and the clipped artwork supplies the posts and broken edges.
   return <>
@@ -445,7 +445,7 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
         backgroundSize: `${(ROAD_TILE_WIDTH / VIEW_WIDTH) * 100}% 100%`,
         backgroundPositionX: `${roadOffset}%`,
       }} aria-hidden="true" />
-      <img className="escape-start" style={{ ...START_ART_STYLE, left: `${((42 - view.camera) / VIEW_WIDTH) * 100}%` }} src={publicAsset('street-escape/start-museum-service-exit.png')} alt={t('博物馆后勤出口', 'Museum service exit')} />
+      <img className="escape-start" style={{ ...START_ART_STYLE, left: `${((42 - view.camera) / VIEW_WIDTH) * 100}%` }} src={publicAsset('street-escape/start-museum-service-exit.webp')} alt={t('博物馆后勤出口', 'Museum service exit')} />
 
       {route.modules.map((module) => {
         const collision = module.collision;
@@ -457,7 +457,7 @@ export function StreetEscape({ onExit, alertLevel = 0 }) {
         return <img key={module.id} className="escape-obstacle" style={{ ...groundedArtStyle(art), left: `${left}%` }} src={art.src} alt="" />;
       })}
       {view.obstacleHints.map(({ id, type, screenX }) => <ObstacleHint key={id} type={type} screenX={screenX} />)}
-      <img className="escape-van" style={{ ...VAN_ART_STYLE, left: `${((route.van.x - view.camera) / VIEW_WIDTH) * 100}%` }} src={publicAsset('street-escape/end-getaway-van.png')} alt={t('接应面包车', 'Getaway van')} />
+      <img className="escape-van" style={{ ...VAN_ART_STYLE, left: `${((route.van.x - view.camera) / VIEW_WIDTH) * 100}%` }} src={publicAsset('street-escape/end-getaway-van.webp')} alt={t('接应面包车', 'Getaway van')} />
 
       <div
         className={`escape-player facing-${view.facing} ${view.crouching ? 'crouching' : ''} ${view.y < 0 ? 'jumping' : ''} ${recovering ? 'recovering' : ''}`}

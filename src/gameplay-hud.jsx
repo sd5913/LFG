@@ -16,7 +16,7 @@ export function GameplayHud({ alertLevel = 0, onPointerUse }) {
   const t = useGameText();
   const alertPercent = Math.round(alertLevel);
   return <header className="room-hud gameplay-hud">
-    <img className="gameplay-hud-background" src={publicAsset('stealth-ui/top_hud_background.png')} alt="" />
+    <img className="gameplay-hud-background" src={publicAsset('stealth-ui/top_hud_background.webp')} alt="" />
     <div className="gameplay-alert" role="meter" aria-label={t('警戒', 'Alert')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={alertPercent}>
       <img className="gameplay-siren" src={publicAsset('stealth-ui/alarm_siren.png')} alt="" />
       <span className="gameplay-alert-copy" aria-hidden="true">{t('警戒', 'Alert')}<strong>{alertPercent}%</strong></span>
