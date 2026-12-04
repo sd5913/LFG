@@ -99,3 +99,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 See [CREDITS.md](CREDITS.md) for team artwork, third-party libraries, and AI assistance. Asset sources and verification details are listed in [ASSETS.md](ASSETS.md).
 
 Updates are committed and pushed on request. Pushing to `main` triggers a GitHub Pages deployment.
+
+## Agile Development & Project Management
+
+Our team follows a lightweight Agile approach, focusing on iterative development, playtesting, feedback and continuous improvement.
+
+- [GitHub Project Board](https://github.com/orgs/sd5913/projects/36) — Task tracking, development timeline, categories and team contributions.
+- [Weekly Development Log](docs/DEVELOPMENT_LOG.md) — Weekly goals, completed work, feedback, blockers and next steps.
+- [Formative Review](https://github.com/sd5913/LFG/issues/1) — Feedback and priorities for further development.
+- [Pull Requests](https://github.com/sd5913/LFG/pulls) — Code integration and iteration records.
+
+Historical development records were retrospectively reconstructed from Git commit history. The project board is now used to track ongoing development and final playtesting.
