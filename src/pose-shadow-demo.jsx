@@ -11,7 +11,7 @@ const WASM_ROOT = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_
 const MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 const HOLD_DURATION_MS = 2000;
 const SCAN_DURATION_MS = 20000;
-const JITTER_GRACE_MS = 220;
+const JITTER_GRACE_MS = 380;
 const ASSET_ROOT = publicAsset('stealth-ui');
 
 // These guides and matching joints are authored from the four blue-frame
@@ -99,7 +99,7 @@ function getTargetGuide(width, height, target, landmarks) {
   const rightArm = createArm(points.rightShoulder, config.right);
   Object.assign(points, { leftElbow: leftArm.elbow, leftWrist: leftArm.wrist, rightElbow: rightArm.elbow, rightWrist: rightArm.wrist });
   const indexes = { leftElbow: 13, leftWrist: 15, rightElbow: 14, rightWrist: 16 };
-  const matchRadius = Math.max(28, shoulderWidth * (config.matchRadius ?? 0.46));
+  const matchRadius = Math.max(34, shoulderWidth * ((config.matchRadius ?? 0.46) + 0.12));
   const required = config.required ?? Object.keys(indexes);
   const matchedPoints = Object.fromEntries(required.map((name) => [name, Math.hypot(point(indexes[name]).x - points[name].x, point(indexes[name]).y - points[name].y) < matchRadius]));
   return { points, matchedPoints, isMatched: Object.values(matchedPoints).every(Boolean) };
@@ -147,8 +147,8 @@ function drawMatchedHighlights(context, width, guide) {
   Object.entries(guide.matchedPoints).forEach(([name, isMatched]) => {
     if (!isMatched) return;
     const { x, y } = guide.points[name];
-    const size = width * 0.048;
-    context.shadowColor = '#ffffff'; context.shadowBlur = 22; context.fillStyle = '#ffffff';
+    const size = width * 0.024;
+    context.fillStyle = '#c4f3db';
     context.fillRect(x - size / 2, y - size / 2, size, size);
   });
   context.restore();
@@ -169,10 +169,11 @@ function drawPose(canvas, landmarks, isMatching, target, guide) {
   const glow = isMatching ? '#8de0bd' : '#d7b86e';
 
   context.save();
+  context.globalAlpha = 0.38;
   context.lineCap = 'square';
   context.lineJoin = 'bevel';
   context.strokeStyle = bodyColor;
-  context.lineWidth = Math.max(18, width * 0.045);
+  context.lineWidth = Math.max(3, width * 0.012);
   context.beginPath();
   connections.forEach(([from, to]) => {
     if (!usable(from) || !usable(to)) return;
@@ -184,18 +185,16 @@ function drawPose(canvas, landmarks, isMatching, target, guide) {
     if (!usable(index)) return;
     const p = point(index);
     context.fillStyle = bodyColor;
-    context.fillRect(p.x - width * 0.03, p.y - width * 0.03, width * 0.06, width * 0.06);
+    context.fillRect(p.x - width * 0.009, p.y - width * 0.009, width * 0.018, width * 0.018);
   });
   [11, 12, 15, 16].forEach((index) => {
     if (!usable(index)) return;
     const p = point(index);
-    context.shadowColor = glow;
-    context.shadowBlur = isMatching ? 20 : 7;
     context.fillStyle = glow;
-    context.fillRect(p.x - width * 0.022, p.y - width * 0.022, width * 0.044, width * 0.044);
+    context.fillRect(p.x - width * 0.013, p.y - width * 0.013, width * 0.026, width * 0.026);
   });
-  drawMatchedHighlights(context, width, guide);
   context.restore();
+  drawMatchedHighlights(context, width, guide);
 }
 
 function asset(name) { return `${ASSET_ROOT}/${name}`; }

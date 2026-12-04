@@ -14,7 +14,7 @@ const WASM_ROOT = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${TASKS_
 const HAND_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task';
 const ASSET_ROOT = publicAsset('unlock-ui');
 const CARD_ASSETS = ['gesture_step_01_index', 'gesture_step_02_pinch', 'gesture_step_03_fist', 'gesture_step_04_side_fist'];
-const TARGET_ASSETS = ['gesture_index_gold.png', 'gesture_pinch_gold.png', 'gesture_fist_gold.png', 'gesture_side_fist_gold.png'];
+const TARGET_ASSETS = ['gesture_index_gold.png', 'gesture-pinch-closed.svg', 'gesture_fist_gold.png', 'gesture-fist-rotate.svg'];
 const CARD_LEFTS = [20.82, 38.3, 55.3, 70.92];
 const NODE_LEFTS = [0, 25.5, 51, 76.5];
 const labels = { NONE: ['未检测到手', 'No hand detected'], UNKNOWN: ['正在识别手势', 'Detecting gesture'], OPEN: ['张开手掌', 'Open palm'], POINT: ['食指手势', 'Index finger'], PINCH: ['捏合手势', 'Pinch'], FIST: ['握拳手势', 'Fist'] };
@@ -214,7 +214,9 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
       <div className="unlock-top-cards" aria-label={t('解锁步骤', 'Unlock steps')}>{CARD_ASSETS.map((asset, index) => {
         const state = snapshot.unlocked || index < snapshot.stepIndex ? 'completed' : (scanning || snapshot.stepIndex > 0) && index === current ? 'selected' : 'idle';
         return <div className={`unlock-gesture-card ${state}`} style={{ left: `${CARD_LEFTS[index]}%` }} key={asset}>
-          <img src={cardAsset(asset, state)} alt={t(`第 ${index + 1} 步手势`, `Gesture ${index + 1}`)} /><img className="unlock-selection-frame" src={`${ASSET_ROOT}/gesture_selection_frame.png`} alt="" />
+          <img src={cardAsset(asset, index === 1 && state === 'selected' ? 'idle' : state)} alt={t(`第 ${index + 1} 步手势`, `Gesture ${index + 1}`)} />
+          {index === 1 && <span className="unlock-card-pinch-contact" aria-hidden="true" />}
+          <img className="unlock-selection-frame" src={`${ASSET_ROOT}/gesture_selection_frame.png`} alt="" />
         </div>;
       })}</div>
       <section className={`unlock-feedback ${matching || snapshot.unlocked ? 'matching' : ''}`} aria-label={t('实时手势识别反馈', 'Live gesture feedback')}>
@@ -230,7 +232,6 @@ export function TreasureUnlock({ cameraStream, alertLevel, onComplete, onExit })
       </section>
       <section className={`unlock-instruction ${current === 3 && !snapshot.unlocked ? 'rotate' : ''}`} aria-label={t('当前目标手势', 'Target gesture')}>
         <img className="unlock-target-icon" src={`${ASSET_ROOT}/${TARGET_ASSETS[current]}`} alt={t(...step.title)} />
-        <img className="unlock-target-rotate" src={`${ASSET_ROOT}/target_pinch_and_rotate.png`} alt="" />
         <img className="unlock-rotation-arrow" src={`${ASSET_ROOT}/rotation_arrow_clockwise.png`} alt={t('顺时针旋转', 'Clockwise rotation')} />
       </section>
       <section className="unlock-progress-track" aria-label={t('解锁进度', 'Unlock progress')}><div className="unlock-progress-fill-mask"><img style={{ transform: `scaleX(${snapshot.unlocked ? 1 : (snapshot.stepIndex + snapshot.progress) / STEPS.length})` }} src={`${ASSET_ROOT}/progress_fill_gold.png`} alt="" /></div><div className="unlock-progress-nodes">{CARD_ASSETS.map((asset, index) => { const state = snapshot.unlocked || index < snapshot.stepIndex ? 'completed' : (scanning || snapshot.stepIndex > 0) && index === current ? 'selected' : 'idle'; return <img className={state} style={{ left: `${NODE_LEFTS[index]}%` }} src={`${ASSET_ROOT}/progress_token_${state}.png`} alt={t(`第 ${index + 1} 步进度`, `Step ${index + 1} progress`)} key={asset} />; })}</div></section>

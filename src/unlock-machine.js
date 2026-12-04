@@ -1,6 +1,6 @@
 export const STEPS = Object.freeze([
   { id: 'POINT', title: ['伸出食指', 'Raise your index finger'], detail: ['其余手指握起并保持 2 秒', 'Curl the other fingers and hold for 2 seconds'], holdMs: 2000 },
-  { id: 'PINCH', title: ['拇指食指捏合', 'Pinch thumb and index finger'], detail: ['让两指靠近，保持稳定 2 秒', 'Bring the fingertips together and hold for 2 seconds'], holdMs: 2000 },
+  { id: 'PINCH', title: ['拇指食指捏合', 'Pinch thumb and index finger'], detail: ['让拇指和食指的指尖碰在一起，保持 2 秒', 'Touch your thumb and index fingertips together and hold for 2 seconds'], holdMs: 2000 },
   { id: 'FIST', title: ['握紧拳头', 'Make a fist'], detail: ['五指收拢，保持握拳 2 秒', 'Curl all five fingers and hold for 2 seconds'], holdMs: 2000 },
   { id: 'ROTATE', title: ['握拳旋转', 'Rotate your fist'], detail: ['保持握拳，累计转动 80°', 'Keep your fist closed and rotate a total of 80°'], holdMs: 0 },
 ]);
@@ -29,7 +29,7 @@ export class UnlockMachine {
     const matching = gesture === (this.stepIndex === 3 ? 'FIST' : this.step.id);
     if (this.stepIndex < 3) {
       if (matching) { this.holdMs += delta; this.lastMatchedAt = now; }
-      else if (this.lastMatchedAt == null || now - this.lastMatchedAt > 400) this.holdMs = Math.max(0, this.holdMs - delta * 0.9);
+      else if (this.lastMatchedAt == null || now - this.lastMatchedAt > 550) this.holdMs = Math.max(0, this.holdMs - delta * 0.9);
       if (this.holdMs >= this.step.holdMs) {
         this.stepIndex += 1;
         this.holdMs = 0;
