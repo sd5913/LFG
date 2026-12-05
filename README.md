@@ -4,9 +4,9 @@ A pixel-art stealth game with gesture controls. Sneak into the museum through th
 
 **[Play After Closing online](https://sd5913.github.io/LFG/)** · Start a new game from the main menu to enter the ventilation tunnels.
 
-![Game start screen](docs/game-start-preview.png)
-
 A group project for SD5913 — Creative Programming for Designers and Artists.
+
+![After Closing main menu](docs/screenshots/final-cover.png)
 
 ## Intended audience
 
@@ -30,6 +30,10 @@ The game is intended for casual players interested in stealth, puzzles and exper
 
 - First-encounter contextual prompts explain movement, ladders, steam gaps, rats, valves and gesture interaction near the relevant obstacles. Movement sound effects play while crawling or climbing.
 
+![Stage 1: Ventilation Tunnels gameplay](docs/screenshots/final-pipe.png)
+
+*Ventilation Tunnels — pipe traversal, steam hazards and valve interactions.*
+
 ## 02 · Gallery Disguise and Treasure Unlock
 
 Use the display cases as cover while the guard patrols the gallery. A blue outline appears when you are fully hidden behind a case. Press **Space** to start the pose challenge for that case.
@@ -47,11 +51,19 @@ If the guard spots you, they give chase and the alert level rises. The game ends
 - Press **F2** to show or hide collision bounds.
 - Press **R** to reset your position.
 
+![Stage 2: Gallery gameplay](docs/screenshots/final-museum.png)
+
+*Gallery — concealment, guard patrols and the route to the treasure.*
+
 ## 03 · Street Escape
 
 - Press **A / D** or **← / →** to move, **Space** to jump, **Space** twice for a longer jump, and **Ctrl** to crouch.
 - Hitting an obstacle raises the alert level. If the guard catches you, a game of rock–paper–scissors begins. You are arrested at 100% alert.
 - Play rock–paper–scissors with the camera enabled or select gestures manually when the camera is off. Reach the getaway van to complete the escape.
+
+![Stage 3: Street Escape gameplay](docs/screenshots/final-escape.png)
+
+*Street Escape — the final obstacle course and pursuit.*
 
 ## Run locally
 
@@ -124,13 +136,19 @@ Pushing to `main` triggers a GitHub Pages deployment.
 
 ## Online playtest / 线上用户测试
 
-A player tried the game through the link we shared. They found the pixel-art style cohesive, the music memorable and the tutorials easy to follow. Opening the chest felt rewarding, and the street chase and rock–paper–scissors challenge came as a surprise. They particularly enjoyed using camera-based gestures to open valves and the chest while watching for guards.
+**Tester A:** A player tried the game through the link we shared. They found the pixel-art style cohesive, the music memorable and the tutorials easy to follow. Opening the chest felt rewarding, and the street chase and rock–paper–scissors challenge came as a surprise. They particularly enjoyed using camera-based gestures to open valves and the chest while watching for guards and monitoring the alert level.
 
-A new player declined camera access in the browser and then could not open a tunnel valve with hand gestures. In response, we moved the camera check before gameplay. The game shows one **Confirm** button, then the browser handles permission. Play begins once a camera connects. If permission is blocked, the camera fails to start, or no device is found, the game explains what to check and offers **Try again**.
+**Tester B:** Another player praised the visuals and smooth gameplay, but felt that the gameplay variety and feedback from some actions could be richer. This is a useful direction for future iteration.
 
-一位玩家通过我们分享的链接进行了线上试玩。他觉得像素美术统一、配乐让人印象深刻，教程也容易跟上。开箱带来了成就感，随后的街头追逐和猜拳出乎他的意料。他尤其喜欢一边留意保安，一边用摄像头手势开阀和开箱的体验。
+**Tester C — Camera onboarding:** The feedback identified a progression blocker: players could initially decline camera access and enter the game, but could not complete required gesture interactions, such as opening a tunnel valve. The original flow did not provide a complete camera-free route through the game. In response, we made camera connection a prerequisite for starting gameplay. The game shows a **Confirm** button before the browser requests permission, and play begins only once a camera connects. If permission is blocked, the camera fails to start, or no device is found, the game explains what to check and offers **Try again**.
 
-另有一位新玩家在浏览器中拒绝了摄像头权限，进入管道关卡后发现无法用手势开阀。根据这次反馈，我们把摄像头检查移到了进入游戏之前。游戏内只显示「确认」，由浏览器请求权限。摄像头连接成功后才开始游戏。权限受阻、摄像头无法启动或未检测到设备时，界面会显示相应的处理提示，并允许重试。
+**试玩者 A：** 一位玩家通过我们分享的链接进行了线上试玩。他觉得像素美术统一、配乐让人印象深刻，教程也容易跟上。开箱带来了成就感，随后的街头追逐和猜拳出乎他的意料。他尤其喜欢一边留意保安和警戒值，一边用摄像头手势开阀和开箱的体验。
+
+**试玩者 B：** 另一位玩家认为画面和流畅度都不错，但部分玩法和操作反馈略显单一，可以进一步丰富。
+
+**试玩者 C — 摄像头引导：** 反馈指出，原先玩家可以在拒绝摄像头权限后进入游戏，但无法完成开阀等必需的手势交互，导致游戏无法顺利通关。原流程没有完整的无摄像头通关方案。根据这次反馈，我们将摄像头连接设为开始游戏的前置条件：玩家点击「确认」后，由浏览器请求权限，只有连接成功才能开始游戏。权限受阻、摄像头无法启动或未检测到设备时，界面会显示处理提示，并允许重试。
+
+See [Final playtesting and validation](docs/DEVELOPMENT_LOG.md#final-playtesting-and-validation) for the feedback and recorded design response.
 
 ## Agile Development & Project Management
 

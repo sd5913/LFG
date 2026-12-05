@@ -4,7 +4,7 @@
 
 **Coverage:** 1 November–4 December 2026 (Hong Kong time in the exported author dates).
 
-> Retrospective record prepared on 4 December 2026 from the available Git history and branch export, plus the developer's documented Dec 4 playtesting account. Weekly goals and earlier next steps are reconstructed from the work recorded, not claimed to be contemporaneous plans or formal Scrum sprints. Commit titles and file changes establish recorded implementation, not necessarily successful integration, testing or release. Feedback and blockers not evidenced are explicitly distinguished. Team review is required before submission.
+> Retrospective record prepared on 4 December 2026 from the available Git history and branch export, plus the developer's documented Dec 4 playtesting account. Weekly goals and earlier next steps are reconstructed from the work recorded, not claimed to be contemporaneous plans or formal Scrum sprints. Commit titles and file changes establish recorded implementation, not necessarily successful integration, testing or release. Feedback and blockers not evidenced are explicitly distinguished. The weekly tutor-delivery notes were added on 5 December from one team member’s recollection and are clearly distinguished from contemporaneous Git evidence. Team review is required before submission.
 
 **Project board:** [After Closing_LFG – Agile Development & Project Tracking](https://github.com/orgs/sd5913/projects/36)
 
@@ -158,6 +158,55 @@ Proposed remaining work: check the integrated main branch end to end, verify cam
 
 **Evidence:** [`d87f10b6`](https://github.com/sd5913/LFG/commit/d87f10b62b75cd07827f408d5b3f74cc794597fc), [`e667dad4`](https://github.com/sd5913/LFG/commit/e667dad4c04b34d2fb285f77196c547fcd635acc), [`2ab8bf07`](https://github.com/sd5913/LFG/commit/2ab8bf07a3d91be1d2eab2a3d7fd013a8e5e90c5), [`a9b910bb`](https://github.com/sd5913/LFG/commit/a9b910bb1555acfd544f4ad694dcac5eda03e0a9), [`ac5b8c7d`](https://github.com/sd5913/LFG/commit/ac5b8c7d2f937710109bef5e72c926c50909f81b), [`08f49800`](https://github.com/sd5913/LFG/commit/08f498008486866a326ac49b6dfc623e5f659f95), [`68d2db6c`](https://github.com/sd5913/LFG/commit/68d2db6c8c8b7bed1ea1f540f9ffd4ffca8101d4), [`b3587cb3`](https://github.com/sd5913/LFG/commit/b3587cb30763d0cf148ee39add23feabd7073073), [`90e361dd`](https://github.com/sd5913/LFG/commit/90e361ddf3205c1a30f83c410ad57280dfa2763b), [`c96096e6`](https://github.com/sd5913/LFG/commit/c96096e63a9bd694fc1b6802fd80faec0b6c2084), [`7068d43e`](https://github.com/sd5913/LFG/commit/7068d43ea1f3790ae23ad1d88bdf64caf09c1bc1), [`03010b72`](https://github.com/sd5913/LFG/commit/03010b728a20610ca681faf6f3fa8386f8d54931), [`ba6989fa`](https://github.com/sd5913/LFG/commit/ba6989fa390d3a5a23bf05e40d9b2ff1a0d16b48), [`bf8fbed2`](https://github.com/sd5913/LFG/commit/bf8fbed258348f5ef7b92d111de6aa959072556c), [`cab6d8a3`](https://github.com/sd5913/LFG/commit/cab6d8a30629b09f8aba8f0b885c1d4777674e7b)
 
+## Weekly tutor deliveries and feedback
+
+The following notes were added on 5 December 2026 from one team member's recollection of the scheduled tutor sessions with Gio, cross-referenced against the available Git history. The feedback is paraphrased, not a verbatim transcript. The class-week dates follow the assignment schedule. Where the demonstrated build, specific feedback, blocker or decision was not retained, this is stated explicitly. The follow-up owners below are reconstructed from recorded contributions or proposed for verification; they are not claimed to have been formally assigned during the meetings.
+
+### 5 November 2026 — First working interaction
+
+- **Demonstrated increment:** Thief concealment, pose/gesture-based evasion of scanning, and guard scanning mechanics.
+- **Tutor feedback:** Gio was positive about the initial direction and encouraged the team to continue. No more specific feedback is recalled.
+- **Main blocker / question:** No tutor-session blocker was retained. The next technical challenge was integrating the separate interaction prototypes into playable museum gameplay.
+- **Next goal and follow-up owners:** Connect movement and guard detection with pose-based concealment (Sun Yuxuan and Zhang Yinuo); support the security prototypes (Zhou Ailin) and visual/interface assets (Cheng Xiran). These are reconstructed from the subsequent work, not confirmed meeting assignments.
+- **Recorded response:** The movement MVP, exhibit disguise and pose scanning were developed alongside the guard alert system and HUD.
+- **Evidence:** [Pose prototype](https://github.com/sd5913/LFG/commit/10f10c11d1c376951752edeed1b3abe93b76157a), [CCTV prototype](https://github.com/sd5913/LFG/commit/185f16c6e83ba765ab08a220d1813b28ec2d0091), [Guard flashlight prototype](https://github.com/sd5913/LFG/commit/ab2288fac391998b104b19a1f8ca1c5117ccb059), [Movement MVP](https://github.com/sd5913/LFG/commit/9b3778b472a0d2e0af2f0014436d704b52895bdb), [Pose integration](https://github.com/sd5913/LFG/commit/88a735eb5646a27297510cba295dc9753c57c001), [Guard alert and HUD](https://github.com/sd5913/LFG/commit/06a92828ebd1524f4412f325bf6f40dcc4d3a798).
+
+### 12 November 2026 — Integrated core experience
+
+- **Development increment available around the review:** Museum movement, exhibit concealment, pose scanning and guard feedback were recorded by this date. The exact demonstrated build was not retained.
+- **Tutor feedback:** Gio responded positively and suggested adding more variety between stages and considering a dedicated hiding-focused level or mechanic.
+- **Main blocker / question:** How to create meaningful differences between stages without losing the overall stealth/heist concept.
+- **Next goal and follow-up owners:** Develop distinct stage mechanics: ventilation traversal and hazards (Zhou Ailin), gallery pose and gesture interactions (Zhang Yinuo, Cheng Xiran and Zhou Ailin), and street escape (Zhang Yinuo, with Cheng Xiran and Sun Yuxuan contributing to the rock-paper-scissors prototype). Ownership is reconstructed from the recorded implementation.
+- **Recorded response:** The project evolved into a three-stage game: ventilation traversal, gallery concealment and treasure unlocking, and street escape. This is consistent with the tutor's suggestion for greater gameplay variety. The separate written [formative review of 15 November](https://github.com/sd5913/LFG/issues/1) is documented in the follow-up matrix below.
+- **Evidence:** [Three-stage plan](https://github.com/sd5913/LFG/commit/50618d96ecdfaec8f37d0ce6b308886adeb699af), [Pipe Room prototype](https://github.com/sd5913/LFG/commit/61f83e4b3bf6a003c51e6447794dc3d0de25a0e8), [Treasure unlock integration](https://github.com/sd5913/LFG/commit/d6058235ba466ee9461c8476a384dabcba0ebe7b), [Street escape prototype](https://github.com/sd5913/LFG/commit/1ecabe9df959f2d6c05f557665e444c09482c1cc), [RPS prototype](https://github.com/sd5913/LFG/commit/a115e58a0c2c7e27e436592c61e6f2baa433f5f1).
+
+### 19 November 2026 — Playtest and feedback
+
+- **Development increment available around the review:** Pipe Room and hand-unlock prototypes, with further gallery and escape development recorded during the week. The exact build demonstrated and any external playtest results were not retained in this recollection.
+- **Tutor feedback:** Gio indicated that the overall progress was satisfactory and asked whether the game needed sign-in through an external account.
+- **Main blocker / question:** Whether account authentication would add meaningful value to the experience or introduce unnecessary scope and implementation complexity.
+- **Next goal and follow-up owners:** Continue integrating the three stages and preparing a browser-based delivery candidate (Zhang Yinuo, with contributions from the other team members). The decision on external sign-in was not retained; it was a discussion point, not a confirmed tutor requirement. The team should confirm its scope decision.
+- **Recorded response:** Subsequent work focused on chase recovery, stage integration, bilingual UI and web deployment. The available records do not establish that external sign-in was implemented or formally rejected.
+- **Evidence:** [Hand-unlock UI](https://github.com/sd5913/LFG/commit/17d10055acafdb7e26d932c7eb056a2c12384f06), [Pipe Room refinement](https://github.com/sd5913/LFG/commit/fb78cf39142f23fd96b93e898ad9057e690fd9ab), [Chase and recovery flow](https://github.com/sd5913/LFG/commit/7534c034e7ee1d5d195ec5978b45136d9c085189), [Three-stage integration](https://github.com/sd5913/LFG/commit/bfa34d0fe4bee32d21d611f981bc3a30b405709f).
+
+### 26 November 2026 — Delivery candidate
+
+- **Development increment available around the review:** Three-stage integration, bilingual UI and GitHub Pages deployment configuration were recorded on 26 November. The exact tutor-demonstrated build was not retained.
+- **Tutor feedback:** No specific feedback is recalled for this meeting.
+- **Main blocker / question:** No tutor-session blocker was retained. Cross-stage consistency and deployment readiness remained relevant engineering concerns.
+- **Next goal and follow-up owners:** Polish the integrated game and prepare final audio and interface improvements: integration and deployment (Zhang Yinuo), UI and game flow (Sun Yuxuan), visual assets and cutscenes (Cheng Xiran), and BGM/SFX (Zhou Ailin). These follow-ups are reconstructed from subsequent contributions.
+- **Recorded response:** The team continued with the main menu, cutscenes, audio integration, stage instructions and recognition refinements.
+- **Evidence:** [Three-stage integration](https://github.com/sd5913/LFG/commit/bfa34d0fe4bee32d21d611f981bc3a30b405709f), [Bilingual UI](https://github.com/sd5913/LFG/commit/39e620c684d54beb26610cd6ff11fbfe9d115ed1), [Pages deployment](https://github.com/sd5913/LFG/commit/e0cf8a4723887b32f0bb97f9fc74749acf985a34), [Cutscenes](https://github.com/sd5913/LFG/commit/5d3269597276c5b69778bfee0ca0dccc859c1129), [Main menu](https://github.com/sd5913/LFG/commit/d87f10b62b75cd07827f408d5b3f74cc794597fc), [Audio integration](https://github.com/sd5913/LFG/commit/ac5b8c7d2f937710109bef5e72c926c50909f81b).
+
+### 3 December 2026 — Final tutor delivery review
+
+- **Development increment available around the review:** An integrated three-stage game undergoing audio, UI, interaction and gameplay refinement. The exact demonstrated commit was not retained.
+- **Tutor feedback:** (1) Standardise movement controls across all three stages using WASD and/or arrow keys. (2) Show a contextual tutorial when the player encounters each obstacle type for the first time. (3) Extend the temporary invulnerability period after rock-paper-scissors in Stage 3, so that the guard cannot immediately catch the player again and repeatedly trigger the same encounter.
+- **Main blocker / question:** Inconsistent controls and insufficient onboarding could interrupt the experience; repeated guard encounters could prevent the player from making progress after the rock-paper-scissors interaction.
+- **Next goal and follow-up owners:** Check cross-stage controls and Stage 3 recovery behaviour (Zhang Yinuo); refine Pipe Room first-encounter tutorials (Zhou Ailin); support stage instructions and UI feedback (Sun Yuxuan). These are contribution-based follow-up owners, to be confirmed by the team.
+- **Recorded response:** Earlier control unification work was available for further checking. Stage instructions and street obstacle hints were revised on 3 December. On 4 December, the Pipe Room tutorial system was implemented and refined to position prompts near obstacles without unnecessarily obscuring gameplay (PR #3). The final supplied source (`src/street-chase.js`) defines a six-second guard stun after a resolved RPS encounter when the player has remaining health, with a three-second resume countdown before the pursuit clock restarts. This provides a head start; whether repeated encounters are prevented in real play remains to be verified. Tutorial coverage across all three stages also needs checking.
+- **Evidence:** [Control unification](https://github.com/sd5913/LFG/commit/ed70927fe159e6c7467fb01b7b8817e6446a5c45), [Street chase and obstacle hints](https://github.com/sd5913/LFG/commit/68d2db6c8c8b7bed1ea1f540f9ffd4ffca8101d4), [Stage instructions](https://github.com/sd5913/LFG/commit/b3587cb30763d0cf148ee39add23feabd7073073), [Pipe Room contextual tutorials and refinement (PR #3)](https://github.com/sd5913/LFG/pull/3), [Final cross-level playtesting (#4)](https://github.com/sd5913/LFG/issues/4).
+
 ## Existing pull requests
 
 - [PR #2 — Stage 2 pose and gesture refinement](https://github.com/sd5913/LFG/pull/2) — merged 4 December.
@@ -175,7 +224,7 @@ Source: [Issue #1](https://github.com/sd5913/LFG/issues/1). The review inspected
 | Make route and stage progression consistent; test pursuit, concealment and scanning as a single loop. | [Chase recovery](https://github.com/sd5913/LFG/commit/7534c034e7ee1d5d195ec5978b45136d9c085189), [three-stage integration](https://github.com/sd5913/LFG/commit/bfa34d0fe4bee32d21d611f981bc3a30b405709f), [gameplay/UI refinement](https://github.com/sd5913/LFG/commit/65703252c1e1e8e538e72c7b4a61dadb944fe45e). | Verify stage indicator and the complete stealth/pose loop in the integrated build. |
 | Improve discoverability, pose framing and clarity of feedback. | [PR #2](https://github.com/sd5913/LFG/pull/2) records visibility and recognition-tolerance improvements; its description reports 70 passing tests and a successful build, but explicitly excludes live-camera verification. [Stage instructions](https://github.com/sd5913/LFG/commit/b3587cb30763d0cf148ee39add23feabd7073073) and [PR #3](https://github.com/sd5913/LFG/pull/3) record additional onboarding changes. | Observe an uncoached playthrough; test camera denial and success/timeout feedback on a real device. |
 
-## Current work — 4 December 2026
+## Final-stage task tracking — snapshot on 4 December 2026
 
 The team created a GitHub Project and imported retrospective development cards with commit references. New work is tracked through actual repository issues. At the time of this update, the following items were visible on the board:
 
@@ -186,27 +235,34 @@ The team created a GitHub Project and imported retrospective development cards w
 - [#7 Final deployment and submission verification](https://github.com/sd5913/LFG/issues/7) — Todo.
 - [#8 Agile development documentation](https://github.com/sd5913/LFG/issues/8) — In Progress.
 
-These are current tasks, not backdated sprint commitments. Update the issues with actual results before closing them.
+These were the recorded task states on 4 December, not backdated sprint commitments. The linked issues are the source of truth for subsequent status changes.
 
-### Final playtest record (template — not a completed test)
+## Final playtesting and validation
 
-- Date / tester:
-- Tested commit / deployed URL:
-- Device, OS, browser and camera conditions:
-- Test scenario:
-- Expected and observed behaviour:
-- Result (pass / fail / not tested):
-- Next action / owner / related issue or PR:
+The following feedback was reported by the team before the final submission. Tester names are anonymised for the public repository. The exact dates, commit IDs, device/browser details and test durations were not retained in the feedback supplied; these observations are qualitative rather than a complete regression-test record.
 
-## Team confirmation and ongoing updates
+### External player feedback
 
-Before submission, have the team review the reconstructed weekly goals, add genuine feedback and unresolved blockers from team notes, verify Issue #1 against its actual completion status, and confirm instructor access to the private project. Keep subsequent updates as contemporaneous records. Historical draft cards were created on 4 December and are marked Done for recorded implementation, not necessarily acceptance. Their assignees represent recorded contributors, not historical formal task owners.
+| Participant | Reported observations and feedback | Design response / next consideration |
+| --- | --- | --- |
+| Tester A (shared [online game](https://sd5913.github.io/LFG/)) | Praised the cohesive pixel art, memorable soundtrack and clear tutorials. Opening the treasure chest felt rewarding, and the street chase and rock-paper-scissors encounter were unexpected. Particularly enjoyed using webcam hand gestures to open the valves and chest while monitoring guards and the alert level. | The feedback supports the combined keyboard/gesture interaction and the differentiated stage experiences. Retain these strengths. |
+| Tester B | Praised the visuals and smooth gameplay, but felt that some gameplay and action feedback were repetitive or lacked variety. | Future iteration: explore more varied encounter patterns and richer visual/audio responses to player actions. This is a proposed improvement, not a completed change. |
+| Tester C (reported camera-onboarding feedback) | Declining camera permission at the start could leave players unable to complete required gesture interactions and progress through the game. The original flow lacked a complete camera-free route. | Implemented: require a successful camera connection before gameplay and provide guidance and retry options when access fails. |
 
-### Next weekly update (template)
+### Camera onboarding: observed issue and implemented response
 
-- Date / reporting period:
-- Weekly goals:
-- Completed work (link commits / PRs):
-- Feedback (source and date):
-- Blockers and resolution:
-- Next steps:
+Tester C reported a progression blocker identified during playtesting: players who declined camera permission could enter the game but could not complete required gesture interactions. The team's latest README records a tunnel-valve interaction as a concrete example. Because the original experience lacked a complete camera-free route and camera-based interaction is central to the game, the team made successful camera connection a prerequisite for starting gameplay. The game presents **Confirm**, the browser requests permission, and gameplay starts once a camera connects. The interface explains camera denial, startup failure or an unavailable device and offers a retry. During play, the pause-menu settings provide a camera retry option. The updated flow is documented in [README.md](../README.md) and implemented in `src/main.jsx` and the shared camera code. This change prevents players from entering a game that requires a camera without first establishing a connection; it does not provide a full camera-free alternative.
+
+This is a concrete example of adapting the design to observed player behaviour. The source and README support the implementation; no subsequent real-device retest result was provided.
+
+### Validation scope
+
+- External feedback confirms that players experienced and commented on the game's visual/audio presentation, tutorials and core interactions. It does not establish that every route, failure condition, device or gesture has passed testing.
+- The final supplied source includes the camera onboarding changes, the Pipe Room contextual tutorials and the Stage 3 guard recovery mechanism. Source inspection is distinct from live-camera and cross-level regression testing.
+- Related tracking: [cross-level playtesting (#4)](https://github.com/sd5913/LFG/issues/4), [camera and gesture testing (#5)](https://github.com/sd5913/LFG/issues/5), [audio and gameplay checks (#6)](https://github.com/sd5913/LFG/issues/6), and [deployment and submission (#7)](https://github.com/sd5913/LFG/issues/7).
+
+## Final development summary
+
+After Closing evolved from individual movement, pose-recognition and security prototypes into an integrated three-stage browser game. The team contributed distinct mechanics, pixel-art environments, cutscenes, gesture recognition, tutorials, and an integrated soundtrack and sound effects. Tutor feedback informed gameplay differentiation, control consistency and onboarding; player feedback led to a revised camera permission flow. The final deliverable is maintained in the shared public [sd5913/LFG repository](https://github.com/sd5913/LFG), with the project board and this log linked from the README.
+
+Historical draft cards were created on 4 December as retrospective development evidence. Their Done status denotes recorded implementation, not necessarily formal acceptance; their assignees represent recorded contributors rather than original formal task owners. The documentation does not claim completion of all remaining checks; the linked issues retain any outstanding verification. Potential future work includes richer gameplay/action feedback and further compatibility and real-camera testing.
