@@ -26,7 +26,7 @@ The game is intended for casual players interested in stealth, puzzles and exper
 - Press **Space** to jump across a gap while the steam is off. A missed jump registers when more than half of the grounded character is over the opening.
 - Rats patrol the pipes and turn around at steam gaps rather than crossing them. Use **Space** to dodge them. A bite or missed jump adds 30 percentage points of alert and freezes you in place for two seconds. At 100%, you are caught.
 - Press **E** near a diversion valve to open the gesture panel. Make a fist and rotate your wrist to open the valve, or hold **Enter** to simulate opening it.
-- Select **Enable camera** in the top bar to use hand gestures at the valves. This control is available throughout the game and shares the same camera session across stages.
+- The camera connects before the game starts and is shared across stages.
 
 - First-encounter contextual prompts explain movement, ladders, steam gaps, rats, valves and gesture interaction near the relevant obstacles. Movement sound effects play while crawling or climbing.
 
@@ -34,14 +34,14 @@ The game is intended for casual players interested in stealth, puzzles and exper
 
 Use the display cases as cover while the guard patrols the gallery. A blue outline appears when you are fully hidden behind a case. Press **Space** to start the pose challenge for that case.
 
-Each display case has a statue reference image and a unique pose. Once you enable the camera in the gallery, MediaPipe tracks your pose locally in the browser. The challenge shows your live skeleton, the target pose, and your progress. Matching the pose returns you to the same spot in the gallery and sends the guard back on patrol.
+Each display case has a statue reference image and a unique pose. MediaPipe tracks your pose locally in the browser using the shared camera session. The challenge shows your live skeleton, the target pose, and your progress. Matching the pose returns you to the same spot in the gallery and sends the guard back on patrol.
 
 If the guard spots you, they give chase and the alert level rises. The game ends at 100% alert.
 
 ### Controls
 
 - Use **WASD** or the **arrow keys** to move.
-- Select **Enable camera** in the top bar to grant camera access for pose challenges. Select **Turn off camera** to stop it.
+- If the camera disconnects during play, open **Settings** in the pause menu and select **Retry camera**.
 - Press **Space** behind a blue-outlined case to start its pose challenge. Press **Space** again to leave the challenge and return to the gallery.
 - Press **Space** near the treasure chest to start the four-step gesture challenge. The chest-opening animation plays after you complete it.
 - Press **F2** to show or hide collision bounds.
@@ -64,9 +64,9 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open the local URL printed by Vite, usually `http://127.0.0.1:5173/`, to start at stage one. For debugging, append `?stage=museum` or `?stage=escape` to jump directly to stage two or three. Allow camera access in your browser to use camera-based controls.
+Open the local URL printed by Vite, usually `http://127.0.0.1:5173/`, to start at stage one. For debugging, append `?stage=museum` or `?stage=escape` to jump directly to stage two or three. When the game shows **Camera required**, select **Confirm**, then allow camera access in your browser. The game starts once the camera connects. If access is blocked, enable it in your browser site settings and select **Try again**. If no camera is detected, connect a webcam and retry.
 
-The game starts in English. Select **中文** in the top bar to switch to Chinese, or **EN** to switch back. The game keeps your choice across stages and remembers it the next time you open it.
+The game starts in English. Use **Settings → Language** to switch between English and Simplified Chinese. The game keeps your choice across stages and remembers it the next time you open it.
 
 ### Common commands
 
@@ -107,7 +107,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 | --- | --- |
 | `src/audio-manager.js` | Background music, sound effects and cutscene audio |
 | `src/vision-tracking.js` | Recognition model and runtime loading |
-| `src/main.jsx` | Stage transitions, the camera toggle, and gallery interactions |
+| `src/main.jsx` | Stage transitions, camera startup, and gallery interactions |
 | `Pipe_Room_demo_v1/` | Tunnel route, diversion valves, and the exit event |
 | `src/game/Room1.js` | Gallery scene, guard AI, alert level, and cover detection |
 | `src/game/config.js` | Map, display cases, characters, guard, and collision configuration |
@@ -121,6 +121,16 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\start.ps1
 See [CREDITS.md](CREDITS.md) for artwork, libraries, fonts, recognition models and AI assistance, and [ASSETS.md](ASSETS.md) for asset provenance. The integrated menu and three stage BGM tracks are included; see [AUDIO_CREDITS.md](AUDIO_CREDITS.md) and [AUDIO_INVENTORY.csv](AUDIO_INVENTORY.csv) for audio sources, selected versions, edits and licenses. Some third-party audio has non-commercial restrictions; public repository access does not remove these restrictions.
 
 Pushing to `main` triggers a GitHub Pages deployment.
+
+## Online playtest / 线上用户测试
+
+A player tried the game through the link we shared. They found the pixel-art style cohesive, the music memorable and the tutorials easy to follow. Opening the chest felt rewarding, and the street chase and rock–paper–scissors challenge came as a surprise. They particularly enjoyed using camera-based gestures to open valves and the chest while watching for guards.
+
+A new player declined camera access in the browser and then could not open a tunnel valve with hand gestures. In response, we moved the camera check before gameplay. The game shows one **Confirm** button, then the browser handles permission. Play begins once a camera connects. If permission is blocked, the camera fails to start, or no device is found, the game explains what to check and offers **Try again**.
+
+一位玩家通过我们分享的链接进行了线上试玩。他觉得像素美术统一、配乐让人印象深刻，教程也容易跟上。开箱带来了成就感，随后的街头追逐和猜拳出乎他的意料。他尤其喜欢一边留意保安，一边用摄像头手势开阀和开箱的体验。
+
+另有一位新玩家在浏览器中拒绝了摄像头权限，进入管道关卡后发现无法用手势开阀。根据这次反馈，我们把摄像头检查移到了进入游戏之前。游戏内只显示「确认」，由浏览器请求权限。摄像头连接成功后才开始游戏。权限受阻、摄像头无法启动或未检测到设备时，界面会显示相应的处理提示，并允许重试。
 
 ## Agile Development & Project Management
 

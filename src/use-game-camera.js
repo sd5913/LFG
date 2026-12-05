@@ -20,8 +20,8 @@ export function useCameraSession() {
   }, []);
 
   const enable = useCallback(async () => {
-    if (requestRef.current) return;
-    if (hasLiveVideo(streamRef.current)) return;
+    if (requestRef.current) return false;
+    if (hasLiveVideo(streamRef.current)) return true;
 
     const request = {};
     requestRef.current = request;
@@ -31,7 +31,7 @@ export function useCameraSession() {
       if (requestRef.current !== request || !hasLiveVideo(stream)) {
         stopGameCamera(stream);
         if (requestRef.current === request) setCamera({ stream: null, status: 'error' });
-        return;
+        return false;
       }
       streamRef.current = stream;
       for (const track of stream.getVideoTracks()) {
@@ -40,8 +40,12 @@ export function useCameraSession() {
         }, { once: true });
       }
       setCamera({ stream, status: 'ready' });
-    } catch {
-      if (requestRef.current === request) setCamera({ stream: null, status: 'error' });
+      return true;
+    } catch (error) {
+      if (requestRef.current === request) {
+        setCamera({ stream: null, status: 'error', errorName: error?.name });
+      }
+      return false;
     } finally {
       if (requestRef.current === request) requestRef.current = null;
     }

@@ -89,12 +89,18 @@ function PipeRoom({ onComplete, onHome }) {
 
 function App() {
   const t = useGameText();
-  const { stream: cameraStream, enable: enableCamera, disable: disableCamera } = useGameCamera();
-  const [stage, setStage] = useState(() => {
-    const requested = new URLSearchParams(window.location.search).get('stage');
-    return requested === 'museum' || requested === 'escape' ? requested : 'pipe';
+  const { stream: cameraStream, status: cameraStatus, errorName, enable: enableCamera, disable: disableCamera } = useGameCamera();
+  const [stage, setStage] = useState('pipe');
+  const [menuOpen, setMenuOpen] = useState(true);
+  const [pendingStart, setPendingStart] = useState(() => {
+    const requested = new URLSearchParams(location.search).get('stage');
+    return ['pipe', 'museum', 'escape'].includes(requested) ? { next: requested, newGame: false } : null;
   });
-  const [menuOpen, setMenuOpen] = useState(() => !['pipe', 'museum', 'escape'].includes(new URLSearchParams(location.search).get('stage')));
+  const cameraDialog = useRef(null);
+  const confirmingCamera = useRef(false);
+  useEffect(() => {
+    if (pendingStart) cameraDialog.current?.showModal();
+  }, [pendingStart]);
   useEffect(() => {
     if (!menuOpen) remember('stage', stage === 'museum-exit' ? 'escape' : stage);
   }, [menuOpen, stage]);
@@ -160,7 +166,6 @@ function App() {
       window.removeEventListener('message', onFrame);
     };
   }, [menuOpen, opening, pause, resume, briefing]);
-  useEffect(() => { if (!menuOpen) enableCamera(); }, []);
   const openingAudio = useRef(null);
   const finishOpening = useCallback(() => {
     setOpening(false);
@@ -292,17 +297,54 @@ function App() {
   };
   const pauseLayer = paused && !briefing && <PauseMenu onResume={resume} onHome={goHome} />;
   if (opening) return <><div inert={paused} style={{display:'contents'}}><OpeningCutscene audio={openingAudio.current} onComplete={finishOpening} /></div>{pauseLayer}</>;
-  if (menuOpen) return <MainMenu onStart={(next, newGame) => {
-    void enableCamera();
-    if (newGame) {
-      openingAudio.current = createOpeningAudio();
-      setStage('pipe');
-      setOpening(true);
-      return;
+  if (menuOpen) {
+    const requesting = cameraStatus === 'requesting';
+    const failed = cameraStatus === 'error';
+    const denied = errorName === 'NotAllowedError' || errorName === 'SecurityError';
+    const unavailable = errorName === 'NotReadableError' || errorName === 'AbortError';
+    async function confirmCamera() {
+      if (confirmingCamera.current) return;
+      confirmingCamera.current = true;
+      // Initialize audio while the confirmation still has browser user activation.
+      if (pendingStart.newGame) openingAudio.current ??= createOpeningAudio();
+      const ready = await enableCamera();
+      confirmingCamera.current = false;
+      if (!ready) {
+        void openingAudio.current?.close().catch(() => {});
+        openingAudio.current = null;
+        return;
+      }
+      setStage(pendingStart.next);
+      setPendingStart(null);
+      if (pendingStart.newGame) setOpening(true);
+      else setMenuOpen(false);
     }
-    setStage(next);
-    setMenuOpen(false);
-  }} />;
+    return <>
+      <MainMenu onStart={(next, newGame) => setPendingStart({ next, newGame })} />
+      {pendingStart && <dialog ref={cameraDialog} className="cover-dialog" aria-labelledby="camera-title"
+        aria-describedby="camera-instructions" onCancel={event => event.preventDefault()}>
+        <h2 id="camera-title">{t('需要摄像头', 'Camera required')}</h2>
+        <p id="camera-instructions">{t(
+          '游戏需要摄像头识别手势和姿势。点击确认，然后在浏览器提示中允许使用摄像头。',
+          'This game needs your camera to detect hand gestures and poses. Select Confirm, then allow camera access in your browser.',
+        )}</p>
+        <p role="status">{requesting ? t('正在等待摄像头连接…', 'Waiting for camera access…')
+          : failed && (denied ? t(
+            '摄像头权限未开启。请在浏览器的网站设置中允许使用摄像头，然后重试。',
+            'Camera access is blocked. Allow it in your browser’s site settings, then try again.',
+          ) : unavailable ? t(
+            '无法启动摄像头。请关闭可能正在使用摄像头的应用，然后重试。',
+            'Could not start the camera. Close any other app using it, then try again.',
+          ) : t(
+            '未检测到可用摄像头。请检查摄像头是否已连接，然后重试。',
+            'No available camera detected. Check that it is connected, then try again.',
+          ))}</p>
+        <button autoFocus aria-disabled={requesting} onClick={confirmCamera}>
+          {failed ? t('重试', 'Try again') : t('确认', 'Confirm')}
+        </button>
+      </dialog>}
+    </>;
+  }
   return <><div inert={paused} style={{display:'contents'}}><ProgressNavigationProvider node={progressNode} onSelect={selectTestStage}>
     <React.Fragment key={testRun}>
       {renderStage()}
