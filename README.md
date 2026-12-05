@@ -134,19 +134,13 @@ See [CREDITS.md](CREDITS.md) for artwork, libraries, fonts, recognition models a
 
 Pushing to `main` triggers a GitHub Pages deployment.
 
-## Online playtest / 线上用户测试
+## Online playtest
 
 **Tester A:** A player tried the game through the link we shared. They found the pixel-art style cohesive, the music memorable and the tutorials easy to follow. Opening the chest felt rewarding, and the street chase and rock–paper–scissors challenge came as a surprise. They particularly enjoyed using camera-based gestures to open valves and the chest while watching for guards and monitoring the alert level.
 
 **Tester B:** Another player praised the visuals and smooth gameplay, but felt that the gameplay variety and feedback from some actions could be richer. This is a useful direction for future iteration.
 
 **Tester C — Camera onboarding:** The feedback identified a progression blocker: players could initially decline camera access and enter the game, but could not complete required gesture interactions, such as opening a tunnel valve. The original flow did not provide a complete camera-free route through the game. In response, we made camera connection a prerequisite for starting gameplay. The game shows a **Confirm** button before the browser requests permission, and play begins only once a camera connects. If permission is blocked, the camera fails to start, or no device is found, the game explains what to check and offers **Try again**.
-
-**试玩者 A：** 一位玩家通过我们分享的链接进行了线上试玩。他觉得像素美术统一、配乐让人印象深刻，教程也容易跟上。开箱带来了成就感，随后的街头追逐和猜拳出乎他的意料。他尤其喜欢一边留意保安和警戒值，一边用摄像头手势开阀和开箱的体验。
-
-**试玩者 B：** 另一位玩家认为画面和流畅度都不错，但部分玩法和操作反馈略显单一，可以进一步丰富。
-
-**试玩者 C — 摄像头引导：** 反馈指出，原先玩家可以在拒绝摄像头权限后进入游戏，但无法完成开阀等必需的手势交互，导致游戏无法顺利通关。原流程没有完整的无摄像头通关方案。根据这次反馈，我们将摄像头连接设为开始游戏的前置条件：玩家点击「确认」后，由浏览器请求权限，只有连接成功才能开始游戏。权限受阻、摄像头无法启动或未检测到设备时，界面会显示处理提示，并允许重试。
 
 See [Final playtesting and validation](docs/DEVELOPMENT_LOG.md#final-playtesting-and-validation) for the feedback and recorded design response.
 
