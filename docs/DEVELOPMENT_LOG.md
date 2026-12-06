@@ -266,3 +266,15 @@ This is a concrete example of adapting the design to observed player behaviour. 
 After Closing evolved from individual movement, pose-recognition and security prototypes into an integrated three-stage browser game. The team contributed distinct mechanics, pixel-art environments, cutscenes, gesture recognition, tutorials, and an integrated soundtrack and sound effects. Tutor feedback informed gameplay differentiation, control consistency and onboarding; player feedback led to a revised camera permission flow. The final deliverable is maintained in the shared public [sd5913/LFG repository](https://github.com/sd5913/LFG), with the project board and this log linked from the README.
 
 Historical draft cards were created on 4 December as retrospective development evidence. Their Done status denotes recorded implementation, not necessarily formal acceptance; their assignees represent recorded contributors rather than original formal task owners. The documentation does not claim completion of all remaining checks; the linked issues retain any outstanding verification. Potential future work includes richer gameplay/action feedback and further compatibility and real-camera testing.
+
+### Final Gameplay Refinement — 6 December 2026
+
+Following final internal team feedback, a two-second protection period against rat damage was added after successful valve unlocking in the Pipe Room. This refinement prevents immediate rat damage when the player returns from the valve interaction.
+
+- **Owner:** Zhou Ailin
+- **Implementation:** Modified only `Pipe_Room_demo_v1/src/game.js` (4 insertions, 3 deletions).
+- **Scope:** Existing rat patrol behaviour, steam hazards and other gameplay mechanics remain unchanged.
+- **Verification:** All 45 existing Pipe Room automated tests passed, the production build succeeded, and the updated game was manually launched and played successfully.
+- **Evidence:** [Pull Request #13](https://github.com/sd5913/LFG/pull/13) and [implementation commit](https://github.com/sd5913/LFG/commit/9e194c3).
+
+The adjustment was integrated into the main branch as a minor final-stage gameplay refinement.
