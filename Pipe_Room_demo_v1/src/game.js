@@ -36,7 +36,7 @@ const state={
  s:0,jump:null,jumpQueued:false,opened:{left:false,right:false},passed:new Set(),retries:0,running:true,started:false,elapsed:0,lastTime:0,
  modalValve:null,toast:'',toastUntil:0,playerStatus:'idle',lastInput:'right',cameraAttempt:0,stream:null,ownsStream:false,handModel:null,
  handSeq:new ValveGestureSequence(),lastVideoTime:-1,lastHandAt:0,handCameraActive:false,keydownSimAt:null,simHeld:false,
- valveModes:{},crawlClock:0,hurtTimer:0,hurtBy:null,failedGap:null,guardAlert:0,biteTotal:0,
+ valveModes:{},crawlClock:0,ratGraceUntil:0,hurtTimer:0,hurtBy:null,failedGap:null,guardAlert:0,biteTotal:0,
  rats:[],ratId:0,nextRatSpawn:ratSpawnDelay()
 };
 let audio;const worldLayer=document.createElement('canvas');worldLayer.width=WIDTH;worldLayer.height=HEIGHT;const worldCtx=worldLayer.getContext('2d');
@@ -162,7 +162,7 @@ document.querySelectorAll('[data-key]').forEach(el=>{const k=el.dataset.key;el.a
 function restart(){
  keys.clear();$('pipe-caught').hidden=true;
  state.s=0;state.jump=null;state.jumpQueued=false;state.opened={left:false,right:false};state.passed=new Set();state.retries=0;state.running=true;state.started=false;
- state.elapsed=0;state.playerStatus='idle';state.lastInput='right';state.crawlClock=0;state.hurtTimer=0;state.hurtBy=null;state.failedGap=null;state.guardAlert=0;state.biteTotal=0;
+ state.elapsed=0;state.ratGraceUntil=0;state.playerStatus='idle';state.lastInput='right';state.crawlClock=0;state.hurtTimer=0;state.hurtBy=null;state.failedGap=null;state.guardAlert=0;state.biteTotal=0;
  state.rats=[];state.ratId=0;state.nextRatSpawn=ratSpawnDelay();state.valveModes={};setMovementAudio('idle');playerPose=null;tutorial.reset();renderTutorials(gameNow());steamWasActive.clear();toast('重新开始：沿下水管道潜入！', 'Restarted. Follow the pipes into the museum!');
 }
 function startJump(){
@@ -228,6 +228,7 @@ function closeValve(){tutorial.dismiss('gesture');stopSfxLoop('valveTurn');valve
 function finishValve(mode){
  const valve=state.modalValve;if(!valve||state.opened[valve.id])return;
  state.opened[valve.id]=true;state.valveModes[valve.id]=mode;
+ state.ratGraceUntil=state.elapsed+2;
  stopSfxLoop('valveTurn');playSfx('valveRelease',{gain:.8});
  sound(760,.16);setTimeout(()=>sound(1070,.18),150);
  toast(`${valve.name}已开启 · 继续前进`, `${valve.nameEn} opened · Keep moving`);
@@ -255,7 +256,7 @@ function updateRats(dt){
   if(!rat.warned && Math.abs(rat.s-state.s)<240){
     rat.warned=true;playSfx('rat',{gain:.75,cooldown:350});
   }
-  if(state.hurtTimer<=0&&ratCanBite(state.s,rat.s,state.jump??-1))takeDamage('rat');
+  if(state.hurtTimer<=0&&state.elapsed>=state.ratGraceUntil&&ratCanBite(state.s,rat.s,state.jump??-1))takeDamage('rat');
  }
  state.rats=state.rats.filter(rat=>!rat.invalid);
  state.nextRatSpawn-=dt;
