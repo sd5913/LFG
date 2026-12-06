@@ -29,6 +29,7 @@ The game is intended for casual players interested in stealth, puzzles and exper
 - The camera connects before the game starts and is shared across stages.
 
 - First-encounter contextual prompts explain movement, ladders, steam gaps, rats, valves and gesture interaction near the relevant obstacles. Movement sound effects play while crawling or climbing.
+- After successfully unlocking either valve, the player receives a two-second protection period against rat damage. Other hazards, including steam, remain active.
 
 ![Stage 1: Ventilation Tunnels gameplay](docs/screenshots/final-pipe.png)
 
